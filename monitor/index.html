@@ -202,6 +202,7 @@ body{min-height:0!important}
 #f_date,#f_edate{flex:1;min-width:0}.tin{flex:none}
 .chkrow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.chkrow .chk{margin:0}select.sm{width:auto!important}
 #gpsBtn{border-radius:6px;padding:4px 10px;font-weight:700;border:1px solid #3b4a5a;background:#1b2632;color:#cfd8e3}#gpsBtn.on{border-color:#2fb85a;color:#7ee787}#gpsBtn.err{border-color:#b3261e;color:#ff7b72}
+.mxbtn{display:inline-block;background:#2f6fb3;color:#fff;border-radius:6px;padding:6px 12px;font-weight:700;text-decoration:none}
 #errbox{display:none;background:#5a1d1d;color:#fff;border:1px solid #e05a5a;border-radius:6px;padding:6px 10px;margin:6px 10px;font-size:12px;white-space:pre-wrap}
 @media(max-width:980px){#map svg#svg{width:1250px!important;max-width:none}#map svg#svg2{aspect-ratio:auto;height:72vh!important}}
 </style>
@@ -236,7 +237,7 @@ body{min-height:0!important}
   </div>
   <div class="side">
     <div class="card wcard">
-      <h2>본선 작업 목록 <span><button id="mxImport" title="Maximo OP 가져오기">Maximo</button> <button class="pri" id="addWork">+ 작업</button> <button id="addMemo">+ 메모</button></span></h2>
+      <h2>본선 작업 목록 <span><button id="mxImport" title="Maximo OP에서 작업 불러오기">작업 불러오기</button> <button class="pri" id="addWork">+ 작업</button> <button id="addMemo">+ 메모</button></span></h2>
       <div id="wtabs"><button data-tab="all">전체</button><button data-tab="active">작업중</button><button data-tab="planned">예정</button><input type="date" id="fdate" title="작업일로 보기"><button id="fdToday">오늘</button><button id="fdClr">모든 날짜</button></div>
       <div class="legend"><span>선로색: 급전 후 점검=적색 · 단전A=초록 · 단전B=파랑 · 흐린 띠·점선=예정 · 진한 띠=작업중 · 초록 표시=단락장치(끌어서 이동)</span></div>
       <div id="workScroll"><div id="works"></div>
@@ -1240,8 +1241,10 @@ function importMaximo(list){let add=0,upd=0,bad=0;
     else{w=Object.assign({id:uid(),status:'planned',incA:true,incB:true,note:'',shorts:[],type:n.vehs.length?'equip':'walk'},n);if(!w.sectBad)[w.d1,w.d2]=defRange(w);S.works.push(w);add++;}
     if(w.type!=='power')w.type=w.vehs.length?'equip':'walk';});
   save();render();return {add,upd,bad};}
-function maximoModal(){document.getElementById('mt').textContent='Maximo OP 가져오기';
-  document.getElementById('mb').innerHTML=`<div class="note">Maximo「OP(점유허가증)」에서 읽어 온 OP 데이터를 아래에 붙여 넣고 [가져오기]를 누르세요.<br>같은 OP NO가 있으면 내용만 갱신하고, 상태·단락장치 위치·인수인계 메모는 그대로 둡니다.<br>작업구간을 판단하지 못한 OP는 ⚠ 표시가 붙고, 직접 구간을 정해야 노선도에 나타납니다.</div>
+const MX_URL='http://192.168.200.12/maximo/ui/?event=loadapp&value=ztrbl20';
+function maximoModal(){document.getElementById('mt').textContent='작업 불러오기 (Maximo OP)';
+  document.getElementById('mb').innerHTML=`<div style="margin-bottom:8px"><a class="mxbtn" href="${MX_URL}" target="_blank" rel="noopener">Maximo 열기 ↗</a> <span class="meta">새 탭에서 OP(점유허가증) 화면이 열립니다. 사내망 PC에서 로그인하세요.</span></div>
+   <div class="note">자동으로 로그인해 해당일 OP를 불러오는 기능은 관제 PC 프로그램에서 동작합니다. 지금은 OP 데이터를 붙여 넣어 가져옵니다.<br>Maximo「OP(점유허가증)」에서 읽어 온 OP 데이터를 아래에 붙여 넣고 [가져오기]를 누르세요.<br>같은 OP NO가 있으면 내용만 갱신하고, 상태·단락장치 위치·인수인계 메모는 그대로 둡니다.<br>작업구간을 판단하지 못한 OP는 ⚠ 표시가 붙고, 직접 구간을 정해야 노선도에 나타납니다.</div>
    <div class="fld"><label>OP 데이터 (JSON)</label><textarea id="f_mx" rows="9" placeholder='[{"opno":"OP26-1191","sect":"지석역 ~ 어정역 A/B트랙","content":"선로순회 도보점검", ...}]'></textarea></div><div id="f_mxr" class="meta"></div>`;
   document.getElementById('mf').innerHTML=`<span></span><span><button id="m_cancel">닫기</button> <button class="pri" id="m_ok">가져오기</button></span>`;
   ov.classList.remove('hidden');document.getElementById('m_cancel').onclick=closeM;
