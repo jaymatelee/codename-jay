@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>유지보수현황 위치 전송</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,"Malgun Gothic","Noto Sans KR",sans-serif}
+.scr{display:none;min-height:100%;padding:28px 22px calc(28px + env(safe-area-inset-bottom));flex-direction:column}
+.scr.on{display:flex}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:#9aa3ab;font-size:14px;margin-bottom:26px}
+label{display:block;font-size:14px;color:#c9d1d9;margin:16px 0 6px}
+input{width:100%;font-size:20px;padding:14px;border-radius:12px;border:1px solid #333;background:#111;color:#fff}
+input:focus{outline:none;border-color:#f2c94c}
+.btn{display:block;width:100%;font-size:19px;font-weight:700;padding:17px;border:0;border-radius:14px;margin-top:26px}
+.go{background:#f2c94c;color:#111}
+.stop{background:#1a1a1a;color:#ff6b6b;border:1px solid #442222}
+.err{color:#ff6b6b;font-size:14px;min-height:20px;margin-top:10px}
+.vname{display:inline-block;background:#f2c94c;color:#111;font-weight:800;border-radius:8px;padding:2px 10px;font-size:15px;margin-bottom:10px}
+/* 전송 중 화면 */
+#s2{justify-content:space-between;text-align:center}
+.top{font-size:15px;color:#bbb;letter-spacing:.5px}
+.top b{color:#fff}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cute{position:relative;width:120px;height:80px}
+.cute svg{position:absolute;left:28px;top:30px}
+.wave{position:absolute;left:52px;top:20px;width:16px;height:16px;border:2px solid #fff;border-radius:50%;opacity:0;animation:wv 2.4s infinite}
+.wave.b{animation-delay:.8s}.wave.c{animation-delay:1.6s}
+@keyframes wv{0%{transform:scale(.4) translateY(0);opacity:.9}100%{transform:scale(2.6) translateY(-6px);opacity:0}}
+.msg{font-size:17px;margin-top:18px;font-weight:600}
+.dots::after{content:'';animation:dt 1.5s steps(4) infinite}
+@keyframes dt{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.info{font-size:13px;color:#8b949e;line-height:1.7;margin-top:14px}
+.info .ok{color:#7ee787}.info .ng{color:#ff7b72}
+.test{display:inline-block;margin-top:8px;font-size:11px;color:#000;background:#9aa3ab;border-radius:6px;padding:1px 6px}
+</style>
+</head>
+<body>
+<!-- 1. 운행 시작 -->
+<section class="scr" id="s1">
+  <div><span class="vname" id="v1">-</span></div>
+  <h1>운행 시작</h1>
+  <div class="sub">입력 후 [운행 시작]을 누르면 위치 전송이 시작됩니다.</div>
+  <label for="drv">기관사 이름</label><input id="drv" autocomplete="name" placeholder="예: 홍길동">
+  <label for="odo1">주행 전 거리 (km)</label><input id="odo1" type="number" inputmode="decimal" placeholder="예: 12345.6">
+  <button class="btn go" id="bStart">운행 시작</button>
+  <div class="err" id="e1"></div>
+</section>
+<!-- 2. 정보 전송 중 -->
+<section class="scr" id="s2">
+  <div class="top"><b id="v2">-</b> · <span id="d2">-</span></div>
+  <div class="mid">
+    <div class="cute">
+      <div class="wave"></div><div class="wave b"></div><div class="wave c"></div>
+      <svg width="64" height="34" viewBox="0 0 64 34"><rect x="4" y="8" width="44" height="16" rx="4" fill="#fff"/><path d="M48 12h7l5 6v6H48z" fill="#fff"/><rect x="51" y="14" width="5" height="4" rx="1" fill="#000"/><rect x="10" y="12" width="8" height="5" rx="1" fill="#000"/><rect x="22" y="12" width="8" height="5" rx="1" fill="#000"/><circle cx="16" cy="27" r="5" fill="#000" stroke="#fff" stroke-width="2.5"/><circle cx="48" cy="27" r="5" fill="#000" stroke="#fff" stroke-width="2.5"/><circle cx="24" cy="13" r="1.4" fill="#000"/></svg>
+    </div>
+    <div class="msg">유지보수현황 정보전송 중<span class="dots"></span></div>
+    <div class="info" id="info">위치 확인 중</div>
+    <div id="testTag"></div>
+  </div>
+  <button class="btn stop" id="bEnd">운행 종료</button>
+</section>
+<!-- 3. 운행 종료 -->
+<section class="scr" id="s3">
+  <div><span class="vname" id="v3">-</span></div>
+  <h1>운행 종료</h1>
+  <div class="sub">입력 후 [종료]를 누르면 위치 전송이 멈춥니다.</div>
+  <label for="drv3">기관사 이름</label><input id="drv3">
+  <label for="odo2">주행 후 거리 (km)</label><input id="odo2" type="number" inputmode="decimal">
+  <button class="btn go" id="bFin">종료</button>
+  <button class="btn stop" id="bBack" style="color:#ccc;border-color:#333">전송 화면으로 돌아가기</button>
+  <div class="err" id="e3"></div>
+</section>
+<!-- 4. 종료 완료 -->
+<section class="scr" id="s4" style="justify-content:center;text-align:center">
+  <h1>운행이 종료되었습니다</h1>
+  <div class="sub" id="sum"></div>
+  <div class="sub">다음 운행 때 QR을 다시 찍어 주세요.</div>
+</section>
+<script>
+// ===== 설정: Supabase 연결 값 (비어 있으면 시험 모드) =====
+const SUPA_URL='https://kkzufryylneenezzueft.supabase.co';
+const SUPA_KEY='sb_publishable_UhUQoO3Su2fzcFxcMabQiA_ASfcwOYC'; // 공용 키: 위치 추가만 가능(조회·수정·삭제 불가)
+const VALID=['GIV','UNIMOG','RGM'];
+const SEND_MS=10000, RESUME_H=12;
+
+const $=id=>document.getElementById(id);
+const qp=new URLSearchParams(location.search);
+const VEH=String(qp.get('v')||'').toUpperCase();
+const KEY='evl_trip_'+VEH;
+const TEST=!SUPA_URL||!SUPA_KEY;
+let trip=null,last=null,watch=null,timer=null,lock=null,sentAt=0,sendOk=null;
+
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));}
+function hm(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function loadTrip(){try{const t=JSON.parse(localStorage.getItem(KEY)||'null');if(t&&Date.now()-t.startAt<RESUME_H*3600e3)return t;}catch(e){}return null;}
+function saveTrip(){try{trip?localStorage.setItem(KEY,JSON.stringify(trip)):localStorage.removeItem(KEY);}catch(e){}}
+
+async function post(table,row){
+  if(TEST)return true;
+  try{const r=await fetch(SUPA_URL+'/rest/v1/'+table,{method:'POST',headers:{apikey:SUPA_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row),keepalive:true});return r.ok;}
+  catch(e){return false;}
+}
+async function sendPos(){
+  if(!trip||!last)return;
+  const c=last.coords;
+  sendOk=await post('positions',{vehicle:VEH,trip_id:trip.id,driver:trip.driver,lat:c.latitude,lon:c.longitude,acc:Math.round(c.accuracy),speed:c.speed,heading:c.heading,ts:new Date(last.timestamp).toISOString()});
+  if(sendOk)sentAt=Date.now();
+  paint();
+}
+function paint(){
+  const c=last&&last.coords;
+  $('info').innerHTML=(c?`위치 정확도 ±${Math.round(c.accuracy)}m`:'위치 확인 중')+'<br>'+
+    (sentAt?`마지막 전송 ${hm(sentAt)}`:'아직 전송 전')+(sendOk===false?' · <span class="ng">전송 실패, 다시 시도 중</span>':sentAt?(TEST?' · 시험(보내지 않음)':' · <span class="ok">정상</span>'):'');
+}
+async function keepAwake(){try{if('wakeLock' in navigator){lock=await navigator.wakeLock.request('screen');}}catch(e){}}
+function startSending(){
+  $('v2').textContent=VEH;$('d2').textContent=trip.driver;
+  $('testTag').innerHTML=TEST?'<span class="test">시험 모드 · 서버 미연결</span>':'';
+  show('s2');paint();keepAwake();
+  if(!('geolocation' in navigator)){$('info').innerHTML='<span class="ng">이 휴대폰에서 위치를 사용할 수 없습니다.</span>';return;}
+  watch=navigator.geolocation.watchPosition(p=>{const first=!last;last=p;paint();if(first)sendPos();},
+    e=>{$('info').innerHTML='<span class="ng">'+(e.code===1?'위치 사용이 허용되지 않았습니다. 휴대폰 설정에서 위치 권한을 허용해 주세요.':'위치를 찾는 중입니다…')+'</span>';},
+    {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+  clearInterval(timer);timer=setInterval(sendPos,SEND_MS);
+}
+function stopSending(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;clearInterval(timer);timer=null;try{lock&&lock.release();}catch(e){}lock=null;}
+
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&trip&&$('s2').classList.contains('on')){keepAwake();sendPos();}});
+
+$('bStart').onclick=async()=>{
+  const d=$('drv').value.trim(),o=parseFloat($('odo1').value);
+  if(!d){$('e1').textContent='기관사 이름을 입력해 주세요.';return;}
+  if(!(o>=0)){$('e1').textContent='주행 전 거리를 숫자로 입력해 주세요.';return;}
+  trip={id:uid(),driver:d,odoStart:o,startAt:Date.now()};saveTrip();
+  try{localStorage.setItem('evl_driver',d);}catch(e){}
+  post('trips',{trip_id:trip.id,vehicle:VEH,driver:d,odo_start:o,started_at:new Date(trip.startAt).toISOString()});
+  startSending();
+};
+$('bEnd').onclick=()=>{$('v3').textContent=VEH;$('drv3').value=trip.driver;$('odo2').value='';$('e3').textContent='';show('s3');};
+$('bBack').onclick=()=>show('s2');
+$('bFin').onclick=async()=>{
+  const d=$('drv3').value.trim(),o=parseFloat($('odo2').value);
+  if(!d){$('e3').textContent='기관사 이름을 입력해 주세요.';return;}
+  if(!(o>=0)){$('e3').textContent='주행 후 거리를 숫자로 입력해 주세요.';return;}
+  if(o<trip.odoStart){$('e3').textContent=`주행 전 거리(${trip.odoStart} km)보다 작습니다.`;return;}
+  await sendPos();stopSending();
+  await post('trips',{trip_id:trip.id,vehicle:VEH,driver:d,odo_start:trip.odoStart,odo_end:o,started_at:new Date(trip.startAt).toISOString(),ended_at:new Date().toISOString()});
+  $('sum').textContent=`${VEH} · ${d} · 주행 ${(o-trip.odoStart).toFixed(1)} km`;
+  trip=null;saveTrip();show('s4');
+};
+
+// 시작: 차량 확인 → 진행 중 운행이 있으면 바로 전송 재개
+if(!VALID.includes(VEH)){document.body.innerHTML='<section class="scr on"><h1>QR 코드를 다시 확인해 주세요</h1><div class="sub">차량 정보가 없는 주소입니다. 차량에 붙은 QR을 찍어 주세요.</div></section>';}
+else{
+  $('v1').textContent=VEH;
+  try{$('drv').value=localStorage.getItem('evl_driver')||'';}catch(e){}
+  trip=loadTrip();
+  if(trip)startSending();else show('s1');
+}
+</script>
+</body>
+</html>
