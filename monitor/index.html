@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>용인경전철 유지보수현황 모니터링</title>
+<style>
+:root{--bg:#0c4f4c;--panel:#0d5c58;--panel2:#116a65;--line:#2c847d;--text:#eef7f5;--muted:#a8d2cc;--track:#8e9794;--walk:#4a90e2;--equip:#f2c94c;--power:#e05a5a;--gray:#7d8792}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{display:flex;flex-direction:column;overflow:auto;min-height:100vh;margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px}
+header{flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 14px;background:var(--hdr);border-bottom:1px solid var(--line);flex-wrap:wrap;gap:6px}
+header h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.5px}
+#clock{font-variant-numeric:tabular-nums;font-size:17px;font-weight:600}
+#clock small{color:var(--muted);margin-left:8px;font-size:12px;font-weight:400}
+.main{flex:1;min-height:620px;display:grid;grid-template-columns:1fr 340px;gap:10px;padding:8px 10px 10px}
+#map{display:flex;flex-direction:column;min-height:560px;padding:6px}
+#svg2{min-height:480px}
+#map svg{flex:1;min-height:0;width:100%;height:100%}
+#schWrap{flex:1;min-height:0;display:flex}
+.side{display:flex;flex-direction:column;min-height:0;gap:8px}
+.side .wcard{flex:1;min-height:0;display:flex;flex-direction:column}
+#workScroll{flex:1;min-height:0;overflow:auto}
+#vehBar{flex:none;display:flex;gap:8px;padding:6px 10px;flex-wrap:wrap;align-items:center;background:var(--bar);border-bottom:1px solid var(--line)}
+.vchip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}
+.vchip .meta{font-size:12px}
+.vnote{font-size:11px;color:var(--muted);margin-left:auto;max-width:330px;line-height:1.35}
+@media(max-width:980px){html,body{height:auto}body{overflow:auto}.main{grid-template-columns:1fr;padding:6px}#map{padding:4px}#map svg{flex:none;height:auto}#workScroll{overflow:visible}.vnote{margin-left:0}
+#schWrap{overflow-x:auto;-webkit-overflow-scrolling:touch}#svg{width:1250px!important;max-width:none}
+#svg2{height:72vh!important}#inset{width:92%;min-width:0;left:4%;bottom:6px}
+.vchip{padding:3px 6px}.vbar .hint{display:none}#mobHint{display:block!important}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+#map svg{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+#banner{display:none;background:#3d4424;color:#f2c94c;border:1px solid #6b5a22;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:13px}
+.stbox{fill:none;stroke:var(--stline,#f4f8f7);stroke-width:2}
+.stab{fill:var(--stline,#f4f8f7);font-size:14px;font-weight:600}
+.shedt{fill:#f4f8f7;font-size:12px;font-weight:700;text-anchor:middle}
+.gnd{cursor:ew-resize}
+.grid{stroke:rgba(160,190,220,.06);stroke-width:1}
+.lv{display:inline-block;background:#3a2f6b;color:#fff;border-radius:8px;padding:0 6px;margin-right:4px;font-size:11px}
+.shrow{display:flex;gap:6px;align-items:center;margin-bottom:5px;font-size:12px}
+.shrow span{white-space:nowrap}
+.shrow input{flex:1}
+#map.navy{background:linear-gradient(160deg,#0f1720,#1a2633)!important;border-color:#2b3a4a}
+#map.navy .vbar button{background:#1e2b38;border-color:#33465a}
+#map.navy .vbar button.sel{background:#2e5f8a;border-color:#4b82b3}
+.stin{fill:#f2f6f3;font-size:11px;text-anchor:middle;font-weight:600}
+.stin tspan.pf{fill:#f2c94c}
+.stname{fill:var(--stline,#f4f8f7);font-size:14px;text-anchor:middle;font-weight:600;letter-spacing:.5px}
+.stcode{fill:var(--stline,#f4f8f7);font-size:13px;text-anchor:middle;letter-spacing:.5px}
+.trk{stroke:var(--track);stroke-width:8;stroke-linecap:butt}
+#map{background:var(--schbg,#008080)}
+:root{--hdr:#0b121a;--bar:#121c27;--card:#121c27}
+body.navy{--bg:#0f1720;--panel:#162230;--panel2:#1f2e3e;--line:#2e4256;--muted:#9fb2c4;--hdr:#0b121a;--bar:#121c27;--card:#121c27}
+body.navy .vchip{background:#162230}
+#etb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(0,0,0,.25);border:1px dashed #ffd54a;border-radius:8px;padding:6px 8px;margin-bottom:6px}
+#etb .hint2{font-size:11px;color:#ffe9a0;margin-left:auto}
+#etb button.sel{background:#8a6d12;border-color:#ffd54a}
+button:disabled{opacity:.4;cursor:default}
+.crow{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px}
+.crow span{flex:1}
+.crow input[type=color]{width:46px;height:28px;border:1px solid var(--line);background:none;padding:0}
+.fld input[type=color]{height:36px;padding:2px}
+.edt{cursor:move}
+#svg3 .trkn{font-size:14px}#svg3 .swn{font-size:13px}#svg3 .small{font-size:13px}#svg3 .shedt{font-size:15px}
+.trkn{fill:#d6dee5;font-size:11px;font-weight:600}
+.swn{fill:#7fb6ff;font-size:10px;font-weight:700}
+#inset.ghost{opacity:.28;pointer-events:none}
+#inset.ghost:hover{opacity:.28}
+@keyframes insetIn{from{opacity:0;transform:scale(.6) translate(40%,-20%)}to{opacity:1;transform:none}}
+.xon{fill:#b01212;font-size:15px;font-weight:800;paint-order:stroke;stroke:#e9f7f5;stroke-width:2.5px;font-family:Arial,sans-serif}
+.main.noside{grid-template-columns:1fr}
+.main.noside .side{display:none}
+#wtabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+#wtabs button{padding:3px 8px;font-size:12px}
+#wtabs button.sel{background:#2e7d5b;border-color:#58b48a}
+#wtabs input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 5px;font-size:12px;width:130px}
+.wk .tm{color:#bfe6ff}
+.fld input[type=time]{padding:6px 4px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.08}}
+.flash{animation:blink .5s 7}
+.blinkm{animation:blink 1s infinite}
+.blinkY{animation:blink 1.4s infinite}
+.blinkM{animation:blink .6s infinite}
+.vbar{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.vbar .hint{font-size:11px;color:var(--muted);margin-left:auto}
+button.sel{background:#4b6b3a;border-color:#6f9a55;color:#fff}
+#svg2{touch-action:none;cursor:default}
+.mtrk{fill:none;stroke:#8c96a0;stroke-width:6.2;stroke-linejoin:round;stroke-linecap:round}
+.mst{fill:#16212c;stroke:#c9d3dc;stroke-width:1.2}
+.small{fill:var(--muted);font-size:12px}
+h2{font-size:15px;margin:4px 0 8px;display:flex;justify-content:space-between;align-items:center}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:13px;cursor:pointer;font-family:inherit}
+button:hover{border-color:#5fa79f}
+button.pri{background:#3b5671;border-color:#4b6b8b}
+button.warn{background:#5a2f2f;border-color:#7a3d3d}
+button.on{background:#6b5a22;border-color:#8a7430;color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.legend i{display:inline-block;width:18px;height:6px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.wk{background:var(--card);border-radius:6px;padding:8px 10px;margin-bottom:8px;border:2px solid #888;cursor:pointer}
+.wk.active{border-width:3px}
+.wk .tt{font-size:14px;font-weight:700;color:#eef2f6;word-break:keep-all}
+.wk .t2{font-size:12px;color:#c3d2ca;margin:2px 0 4px}
+.wk .r1{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.wk .nm{font-size:14px;margin:3px 0;font-weight:600;word-break:keep-all}
+.wk .meta{font-size:12px;color:var(--muted);word-break:keep-all}
+.wk .btns{margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}
+.badge{font-size:11px;padding:1px 6px;border-radius:9px;background:#3d4854;color:var(--text)}
+.st-active{background:#7a3d3d;color:#fff}
+.st-planned{background:#3d4854;color:#cfd6dd}
+.done{opacity:.55}
+.vrow{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.vrow:last-child{border-bottom:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
+.ov.hidden{display:none}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;width:min(440px,100%);max-height:92vh;overflow:auto}
+.modal h3{margin:0 0 10px;font-size:16px}
+.fld{margin-bottom:8px}
+.fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px;font-size:14px;font-family:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mbtns{display:flex;justify-content:space-between;gap:6px;margin-top:10px}
+details summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px 0}
+.note{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+.sec{margin-bottom:12px}
+#map{position:relative}
+.btxt{fill:#fff;font-size:12px;font-weight:700;paint-order:stroke;stroke:#0f1720;stroke-width:3px}
+.chk{display:flex!important;align-items:center;gap:5px;margin-top:5px;font-size:12px;color:var(--text)!important}
+.chk input{width:auto!important}
+#inset{position:absolute;left:14px;bottom:70px;width:min(730px,46%);min-width:300px;transition:opacity .25s;background:rgba(13,20,28,.95);border:2px solid #ffd54a;animation:insetIn .35s ease-out;border-radius:8px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#inset .ih{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--muted)}
+#inset .ih button{padding:2px 8px;font-size:12px}
+#svg3{width:100%;height:auto;display:block;touch-action:none}
+/* 브라우저별 SVG 높이 계산 차이 방지: 비율로 크기 고정 */
+#schWrap{flex:none!important;display:block!important}
+#map svg#svg{flex:none!important;width:100%!important;height:auto!important;aspect-ratio:1400/810;display:block}
+#map svg#svg2{flex:none!important;width:100%!important;height:auto!important;aspect-ratio:1620/960;min-height:0!important;display:block}
+.main{align-items:start}
+#map{min-height:0!important}
+@keyframes warnB{0%,100%{opacity:1}50%{opacity:.15}}
+.warnBlink{animation:warnB .8s infinite}
+.wk.warnBlink{animation:none;box-shadow:0 0 0 2px #ff5252;animation:warnCard .8s infinite}
+@keyframes warnCard{0%,100%{box-shadow:0 0 0 2px #ff5252}50%{box-shadow:0 0 0 2px transparent}}
+.warnline{color:#ff7b72;font-weight:700;font-size:12px;margin-top:3px}
+.ackb{background:#b3261e!important;color:#fff!important;border-color:#b3261e!important}
+/* 한 화면에 꽉 차게 (스크롤 없음) */
+@media(min-width:981px){
+html,body{height:100%;overflow:hidden}
+body{min-height:0!important}
+.main{min-height:0!important;align-items:stretch!important;grid-template-rows:minmax(0,1fr);overflow:hidden}
+#map{min-height:0!important;overflow:hidden;position:relative}
+#schWrap{flex:1 1 0!important;min-height:0!important;display:flex!important}
+#map svg#svg{flex:1 1 0!important;width:100%!important;height:100%!important;aspect-ratio:auto!important;min-height:0!important}
+#map svg#svg2{flex:1 1 0!important;width:100%!important;height:auto!important;aspect-ratio:auto!important;min-height:0!important}
+.side{min-height:0;overflow:hidden}
+}
+#logView{position:fixed;inset:0;z-index:50;background:#0f1720;display:flex;gap:12px;padding:12px}
+#logView .lpanel{width:290px;flex:none;display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto}
+#logList{display:flex;flex-direction:column;gap:6px;max-height:45vh;overflow:auto}
+.lgi{display:flex;gap:8px;align-items:flex-start;background:#16212c;border:1px solid var(--line);border-radius:6px;padding:6px;font-size:13px;cursor:pointer}
+.lgi input{width:auto;margin-top:3px}
+#logView .pri{background:#2f6fb3;color:#fff;border-color:#2f6fb3}
+#logView .lwrap{flex:1;overflow:auto;background:#55606b;border-radius:8px;padding:16px;display:flex;justify-content:center}
+#paper{background:#fff;color:#000;width:200mm;min-height:280mm;padding:10mm 9mm;box-sizing:border-box;font-family:"Malgun Gothic","Noto Sans KR",sans-serif;font-size:12px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#paper .ph{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6px}
+#paper .pt{font-size:21px;font-weight:700;text-decoration:underline;text-underline-offset:4px;flex:1;text-align:center;padding-left:40px;white-space:nowrap}
+#paper table{border-collapse:collapse}
+#paper .appr th,#paper .appr td{border:1px solid #000;width:84px;white-space:nowrap;text-align:center;font-size:11px;padding:2px}
+#paper .appr td{height:40px}
+#paper .lg{width:100%;margin-top:6px}
+#paper .lg th,#paper .lg td{border:1px solid #000;padding:3px 5px;vertical-align:middle;font-weight:400}
+#paper .lg th{background:#f3f3f3;text-align:center}
+#paper .w1{width:72px}#paper .w2{width:132px}#paper th.sm{font-size:11px;line-height:1.3;white-space:nowrap}#paper td.wkc{vertical-align:top}
+#paper td.c{text-align:center;white-space:nowrap}
+#paper td.tall{height:62px;vertical-align:top}
+#paper .diag{background:linear-gradient(to top right,#f3f3f3 calc(50% - .5px),#000 50%,#f3f3f3 calc(50% + .5px))!important;position:relative;height:30px}
+#paper .diag span{position:absolute;font-size:11px}#paper .diag span:first-child{right:4px;top:2px}#paper .diag span:last-child{left:4px;bottom:2px}
+#paper .ed{min-height:16px;outline:none;line-height:1.45}
+#paper .ed:focus{background:#fffbe0}
+#paper .ed.in{display:inline-block;min-width:28px;border-bottom:1px dotted #999}
+#paper .ed.wx{min-width:70px}
+#paper .ck{cursor:pointer;user-select:none;white-space:nowrap}
+@media print{
+  @page{size:A4 portrait;margin:8mm}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body>*:not(#logView){display:none!important}
+  #logView{position:static!important;display:block!important;padding:0!important;background:#fff!important}
+  #logView .lpanel{display:none!important}
+  #logView .lwrap{overflow:visible!important;background:#fff!important;padding:0!important;display:block!important}
+  #paper{box-shadow:none!important;width:100%!important;min-height:0!important;padding:0!important}
+  #paper .ed.in{border-bottom:none}
+  #paper tr{page-break-inside:avoid}
+}
+.tin{width:72px!important;text-align:center;font-variant-numeric:tabular-nums}.tin.bad{border-color:#e5484d!important;background:#3a1d1d!important}
+#ctxm{position:fixed;z-index:80;display:none;min-width:150px;background:#1b2632;border:1px solid #3b4a5a;border-radius:8px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.45)}#ctxm .ch{font-weight:700;font-size:13px;padding:2px 6px 4px}#ctxm .cl{font-size:11px;color:var(--muted);padding:2px 6px}#ctxm button{display:block;width:100%;text-align:left;margin:2px 0}#ctxm button.on{border-color:#ffd54a}#ctxm hr{border:0;border-top:1px solid #3b4a5a;margin:4px 0}
+#cxm{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5)}#cxm .cxbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;width:320px}#cxm textarea{width:100%;box-sizing:border-box}
+.cxb{border-color:#b3261e!important;color:#ffb4ab!important}#cxok{background:#b3261e!important;color:#fff!important}
+.wk .sect{font-weight:800;font-size:14px;margin-bottom:2px}.wk .sect .bad,.note.bad,.bad{color:#ff7b72}
+.stc{font-size:10px;padding:1px 5px;border-radius:8px;background:#2a3542;vertical-align:1px}.stc.active{background:#1f6f3d}
+.emg{font-size:10px;padding:1px 5px;border-radius:8px;background:#b3261e;color:#fff;vertical-align:1px}
+#f_date,#f_edate{flex:1;min-width:0}.tin{flex:none}
+.chkrow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.chkrow .chk{margin:0}select.sm{width:auto!important}
+#gpsBtn{border-radius:6px;padding:4px 10px;font-weight:700;border:1px solid #3b4a5a;background:#1b2632;color:#cfd8e3}#gpsBtn.on{border-color:#2fb85a;color:#7ee787}#gpsBtn.err{border-color:#b3261e;color:#ff7b72}
+#errbox{display:none;background:#5a1d1d;color:#fff;border:1px solid #e05a5a;border-radius:6px;padding:6px 10px;margin:6px 10px;font-size:12px;white-space:pre-wrap}
+@media(max-width:980px){#map svg#svg{width:1250px!important;max-width:none}#map svg#svg2{aspect-ratio:auto;height:72vh!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>용인경전철 유지보수현황 모니터링</h1>
+  <div style="display:flex;gap:10px;align-items:center"><button id="gpsBtn" class="gps">📡 GPS 로그인</button><button id="sndBtn" style="display:none;background:#b3261e;color:#fff;border:0;border-radius:6px;padding:4px 10px;font-weight:700" onclick="const c=audioCtx();c&&c.resume().then(()=>{this.style.display='none';beep();})">🔔 경보음 켜기</button><div id="clock">-</div></div>
+</header>
+<div id="errbox"></div>
+<div id="vehBar"></div>
+<div id="logView" style="display:none">
+  <div class="lpanel">
+    <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">업무 일지</b><button id="logClose">닫기</button></div>
+    <label class="meta">일지 날짜</label><input type="date" id="logDate">
+    <div class="meta" style="margin-top:6px">완료된 작업 (선택한 작업이 인계사항 작업사항에 들어갑니다)</div>
+    <div id="logList"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="logAll">전체 선택</button><button id="logFill">양식에 넣기</button><button id="logPrint" class="pri">인쇄</button></div>
+    <div class="meta" style="line-height:1.5">· 양식의 모든 칸은 눌러서 직접 고칠 수 있고 날짜별로 저장됩니다.<br>· [양식에 넣기]는 작업사항·차량 현황·전력현황을 다시 채웁니다.<br>· 인쇄 창에서 'PDF로 저장'도 가능합니다.</div>
+  </div>
+  <div class="lwrap"><div id="paper"></div></div>
+</div>
+<div class="main">
+  <div class="card" id="map">
+    <div class="vbar"><button id="vSch">노선도</button><button id="vMap">실제 선로도</button><button id="vHome" style="display:none">전체 보기</button><button id="vEdit" style="display:none">편집 모드</button><button id="vSide">작업 목록 접기</button><button id="vFull">전체화면</button><button id="vLog">업무 일지</button><span class="hint" id="vHint"></span></div>
+    <div id="etb" style="display:none"><button data-tool="move">이동·고치기</button><button data-tool="text">글자 넣기</button><button id="eCol">색상</button><button id="eUndo">되돌리기</button><button id="eReset">처음 상태로</button><button id="eOut">설정 내보내기</button><button id="eIn">설정 가져오기</button><span class="hint2" id="eHint"></span></div>
+    <div id="banner"></div>
+    <div id="mobHint" style="display:none;font-size:11px;color:#cfe;margin:2px 0 4px">← 노선도를 좌우로 밀어서 보세요 →</div><div id="schWrap"><svg id="svg" viewBox="0 0 1400 810" preserveAspectRatio="xMidYMid meet" aria-label="용인경전철 노선도"></svg></div>
+    <svg id="svg2" viewBox="0 20 1300 770" preserveAspectRatio="xMidYMid meet" aria-label="용인경전철 실제 선로도" style="display:none"></svg>
+    <div id="inset" style="display:none"><div class="ih"><span>차량기지 확대</span><button id="insetTog">접기</button></div>
+      <div id="insetBody"><svg id="svg3" preserveAspectRatio="xMidYMid meet" aria-label="차량기지 확대"></svg></div></div>
+  </div>
+  <div class="side">
+    <div class="card wcard">
+      <h2>본선 작업 목록 <span><button id="mxImport" title="Maximo OP 가져오기">Maximo</button> <button class="pri" id="addWork">+ 작업</button> <button id="addMemo">+ 메모</button></span></h2>
+      <div id="wtabs"><button data-tab="all">전체</button><button data-tab="active">작업중</button><button data-tab="planned">예정</button><input type="date" id="fdate" title="작업일로 보기"><button id="fdToday">오늘</button><button id="fdClr">모든 날짜</button></div>
+      <div class="legend"><span>선로색: 급전 후 점검=적색 · 단전A=초록 · 단전B=파랑 · 흐린 띠·점선=예정 · 진한 띠=작업중 · 초록 표시=단락장치(끌어서 이동)</span></div>
+      <div id="workScroll"><div id="works"></div>
+      <details id="doneWrap"><summary>완료 작업</summary><div id="doneList"></div></details><details id="cancelWrap"><summary>취소 작업</summary><div id="cancelList"></div></details></div>
+    </div>
+    <div class="note">초안 · 데이터는 이 브라우저에만 저장됩니다. 실제 선로도 © OpenStreetMap contributors</div>
+  </div>
+</div>
+<div id="ov" class="ov hidden"><div class="modal"><h3 id="mt"></h3><div id="mb"></div><div class="mbtns" id="mf"></div></div></div>
+<script>
+window.onerror=function(m,s,l,c){var b=document.getElementById('errbox');if(b){b.style.display='block';b.textContent+='오류: '+m+' (줄 '+l+')\n';}};
+const GEO={"A":[[54.68,197.54,0.03,-1.0,0],[56.32,197.6,0.04,-1.0,13],[63.4,197.94,0.05,-1.0,70],[64.0,197.96,0.12,-0.99,75],[69.39,198.68,0.15,-0.99,119],[75.32,199.69,0.17,-0.99,168],[80.66,200.6,0.17,-0.99,211],[84.55,201.27,0.17,-0.98,243],[90.79,202.39,0.21,-0.98,294],[94.46,203.38,0.36,-0.93,325],[97.39,204.92,0.54,-0.84,352],[100.27,207.11,0.68,-0.73,381],[119.7,225.63,0.69,-0.72,597],[133.18,238.45,0.73,-0.69,747],[147.06,254.49,0.75,-0.66,918],[158.5,266.91,0.73,-0.68,1055],[160.87,269.27,0.69,-0.72,1082],[162.83,271.05,0.67,-0.74,1103],[168.24,275.97,0.65,-0.76,1162],[175.02,281.38,0.61,-0.79,1232],[185.1,289.12,0.55,-0.84,1334],[193.47,293.53,0.42,-0.91,1411],[200.98,296.51,0.32,-0.95,1476],[209.38,298.82,0.21,-0.98,1546],[217.25,299.93,0.09,-1.0,1610],[223.27,300.05,-0.0,-1.0,1659],[228.32,299.89,-0.08,-1.0,1699],[234.02,299.17,-0.15,-0.99,1746],[239.03,298.27,-0.19,-0.98,1787],[240.55,297.9,-0.27,-0.96,1799],[244.25,296.83,-0.31,-0.95,1830],[249.39,295.01,-0.37,-0.93,1874],[255.47,292.3,-0.44,-0.9,1928],[260.02,289.87,-0.57,-0.82,1970],[275.86,278.0,-0.6,-0.8,2129],[279.85,274.99,-0.59,-0.8,2170],[283.24,272.55,-0.65,-0.76,2203],[286.06,269.73,-0.77,-0.63,2236],[287.22,267.7,-0.9,-0.44,2254],[288.24,265.23,-0.96,-0.28,2276],[289.67,259.45,-0.97,-0.23,2324],[291.81,250.25,-0.97,-0.23,2400],[293.04,245.42,-0.96,-0.28,2440],[294.29,241.76,-0.93,-0.37,2472],[295.94,238.1,-0.86,-0.51,2504],[298.9,234.02,-0.79,-0.62,2544],[300.58,232.21,-0.7,-0.72,2564],[303.3,229.75,-0.64,-0.77,2594],[305.42,228.2,-0.5,-0.87,2615],[311.15,225.23,-0.42,-0.91,2667],[353.53,205.88,-0.41,-0.91,3043],[364.04,201.23,-0.39,-0.92,3136],[368.47,199.64,-0.31,-0.95,3174],[371.22,198.92,-0.22,-0.98,3196],[374.56,198.29,-0.13,-0.99,3224],[377.38,198.09,-0.05,-1.0,3247],[380.5,197.98,0.01,-1.0,3272],[383.93,198.18,0.1,-0.99,3300],[387.67,198.71,0.18,-0.98,3330],[391.45,199.55,0.26,-0.97,3361],[394.73,200.59,0.35,-0.94,3389],[397.8,201.89,0.43,-0.9,3416],[401.21,203.7,0.51,-0.86,3447],[404.2,205.71,0.63,-0.77,3476],[408.8,209.93,0.71,-0.71,3526],[411.8,213.31,0.79,-0.62,3563],[413.71,216.19,0.85,-0.53,3591],[415.1,218.52,0.89,-0.46,3613],[417.01,222.63,0.92,-0.39,3649],[423.22,237.46,0.92,-0.39,3779],[425.02,241.37,0.9,-0.43,3814],[426.65,244.61,0.88,-0.47,3843],[427.92,246.79,0.85,-0.52,3863],[429.46,249.2,0.83,-0.55,3886],[431.08,251.55,0.79,-0.61,3909],[435.95,257.65,0.78,-0.62,3972],[442.02,265.33,0.8,-0.6,4051],[445.3,270.09,0.84,-0.55,4098],[448.05,274.57,0.86,-0.51,4140],[453.43,283.69,0.86,-0.51,4226],[454.09,284.79,0.87,-0.5,4236],[456.0,288.14,0.87,-0.5,4267],[469.88,312.15,0.87,-0.49,4491],[473.75,319.36,0.89,-0.46,4557],[476.57,325.09,0.9,-0.44,4608],[481.05,334.23,0.9,-0.45,4690],[482.75,337.52,0.88,-0.48,4720],[484.65,340.88,0.85,-0.52,4751],[487.33,345.01,0.82,-0.58,4791],[490.39,349.01,0.77,-0.64,4832],[505.4,366.77,0.77,-0.64,5019],[509.45,372.0,0.8,-0.6,5072],[514.28,378.56,0.81,-0.58,5138],[518.5,384.73,0.82,-0.57,5198],[526.95,396.79,0.82,-0.58,5317],[527.49,397.51,0.8,-0.6,5324],[530.21,401.09,0.77,-0.64,5361],[535.47,407.11,0.73,-0.68,5425],[542.0,413.8,0.7,-0.72,5500],[567.8,438.65,0.71,-0.71,5789],[572.09,443.8,0.78,-0.62,5843],[573.85,446.26,0.85,-0.53,5868],[585.12,464.54,0.84,-0.54,6041],[590.14,471.87,0.81,-0.59,6113],[593.6,476.23,0.76,-0.66,6158],[598.58,481.6,0.75,-0.66,6217],[602.01,485.71,0.79,-0.61,6260],[619.8,508.98,0.8,-0.59,6496],[621.94,512.74,0.9,-0.44,6531],[623.42,516.33,0.95,-0.32,6562],[624.5,520.2,0.97,-0.25,6595],[625.31,523.62,0.98,-0.18,6623],[625.8,527.21,1.0,-0.1,6652],[625.97,530.24,1.0,-0.01,6677],[625.88,533.33,1.0,0.08,6702],[625.42,537.36,0.98,0.18,6734],[624.36,541.45,0.96,0.29,6768],[622.98,545.26,0.92,0.39,6801],[621.2,548.88,0.87,0.5,6834],[618.24,553.45,0.77,0.63,6878],[584.58,593.6,0.77,0.64,7300],[583.53,595.35,0.89,0.45,7316],[582.51,597.75,0.94,0.35,7338],[581.98,599.54,0.97,0.23,7352],[581.7,601.18,1.0,0.07,7366],[581.72,603.25,1.0,-0.06,7383],[581.93,605.21,0.99,-0.16,7398],[582.26,606.59,0.96,-0.3,7410],[582.94,608.48,0.93,-0.37,7426],[583.58,609.95,0.89,-0.46,7439],[584.67,611.79,0.82,-0.58,7456],[586.8,614.51,0.77,-0.63,7484],[591.66,620.33,0.76,-0.65,7545],[594.69,623.63,0.74,-0.67,7582],[616.13,647.39,0.75,-0.67,7840],[621.05,653.1,0.75,-0.66,7900],[621.73,653.77,0.69,-0.73,7908],[624.86,656.72,0.66,-0.75,7943],[629.8,660.83,0.61,-0.79,7994],[634.97,664.5,0.54,-0.84,8046],[639.78,667.31,0.47,-0.88,8091],[665.29,680.62,0.47,-0.88,8323],[683.78,690.58,0.46,-0.89,8492],[690.17,693.59,0.39,-0.92,8549],[693.56,694.68,0.25,-0.97,8578],[697.47,695.5,0.14,-0.99,8610],[701.17,695.76,0.03,-1.0,8640],[704.93,695.72,-0.08,-1.0,8670],[738.01,692.8,-0.09,-1.0,8938],[739.29,692.72,-0.08,-1.0,8948],[743.36,692.37,-0.09,-1.0,8981],[760.81,690.86,-0.07,-1.0,9122],[766.05,690.71,0.0,-1.0,9165],[769.72,690.89,0.12,-0.99,9194],[775.22,691.84,0.24,-0.97,9239],[804.46,699.61,0.24,-0.97,9483],[812.64,701.09,0.14,-0.99,9550],[824.48,702.44,0.09,-1.0,9647],[847.83,704.28,0.09,-1.0,9836],[852.03,705.02,0.22,-0.97,9870],[856.33,706.22,0.34,-0.94,9906],[864.47,709.45,0.37,-0.93,9976],[865.76,709.99,0.4,-0.91,9988],[869.04,711.47,0.4,-0.92,10017],[873.95,713.57,0.37,-0.93,10060],[877.88,715.04,0.31,-0.95,10094],[882.26,716.26,0.24,-0.97,10130],[899.15,720.21,0.21,-0.98,10270],[905.5,721.19,0.13,-0.99,10322],[909.32,721.51,0.06,-1.0,10353],[914.71,721.71,-0.03,-1.0,10396],[946.75,720.26,-0.04,-1.0,10655],[951.67,720.3,0.03,-1.0,10695],[956.08,720.57,0.07,-1.0,10730],[957.31,720.67,0.1,-0.99,10740],[961.37,721.12,0.17,-0.98,10773],[994.27,727.21,0.17,-0.98,11043],[997.68,727.5,0.04,-1.0,11071],[1001.19,727.49,-0.05,-1.0,11099],[1004.27,727.14,-0.17,-0.99,11124],[1007.51,726.43,-0.28,-0.96,11151],[1032.42,718.92,-0.29,-0.96,11361],[1046.35,714.73,-0.26,-0.97,11478],[1050.73,713.97,-0.14,-0.99,11514],[1055.32,713.47,-0.05,-1.0,11551],[1070.4,712.93,-0.03,-1.0,11673],[1071.31,712.92,-0.03,-1.0,11680],[1075.26,712.79,-0.03,-1.0,11712],[1078.56,712.7,-0.05,-1.0,11738],[1081.44,712.46,-0.15,-0.99,11762],[1083.89,711.92,-0.28,-0.96,11782],[1085.86,711.17,-0.43,-0.9,11799],[1087.55,710.17,-0.56,-0.83,11815],[1089.02,709.01,-0.67,-0.74,11830],[1090.3,707.66,-0.77,-0.64,11845],[1096.06,700.56,-0.83,-0.55,11919],[1103.24,688.06,-0.89,-0.46,12035],[1105.92,681.72,-0.94,-0.34,12090],[1107.69,675.92,-0.96,-0.27,12139],[1110.55,665.38,-0.96,-0.28,12228],[1114.43,653.13,-0.93,-0.37,12331],[1120.57,640.07,-0.9,-0.44,12448],[1127.75,626.31,-0.89,-0.45,12573],[1128.91,623.71,-0.93,-0.36,12596],[1131.88,615.73,-0.96,-0.29,12664],[1133.96,607.01,-0.98,-0.2,12736],[1137.45,588.77,-0.98,-0.18,12886],[1140.53,571.96,-0.98,-0.19,13024],[1141.94,565.18,-0.96,-0.26,13080],[1143.38,561.55,-0.9,-0.45,13112],[1147.92,553.19,-0.84,-0.54,13188],[1152.73,546.92,-0.74,-0.67,13252],[1161.49,538.19,-0.69,-0.72,13352],[1174.07,526.59,-0.7,-0.71,13490],[1181.43,518.46,-0.77,-0.63,13578],[1184.6,513.73,-0.85,-0.53,13624],[1186.28,510.69,-0.92,-0.4,13652],[1188.07,505.75,-0.95,-0.31,13694],[1189.18,501.73,-0.98,-0.18,13728],[1189.66,497.3,-1.0,-0.04,13764],[1189.5,492.93,-1.0,0.07,13799],[1188.99,488.42,-0.99,0.16,13836],[1187.42,480.15,-0.98,0.18,13904],[1184.58,464.83,-0.98,0.19,14029],[1181.37,448.36,-0.98,0.18,14165],[1178.59,432.58,-0.98,0.18,14294],[1177.6,427.39,-0.97,0.24,14336],[1175.77,421.31,-0.95,0.32,14388],[1172.42,412.02,-0.92,0.4,14467],[1167.44,402.11,-0.9,0.44,14557],[1162.11,390.73,-0.9,0.43,14658],[1155.99,378.19,-0.9,0.44,14771],[1151.38,368.82,-0.9,0.44,14855],[1148.0,361.81,-0.9,0.43,14918],[1145.48,356.53,-0.88,0.48,14965],[1141.87,350.53,-0.82,0.57,15021],[1133.57,339.56,-0.77,0.63,15132],[1126.53,331.72,-0.76,0.65,15217],[1125.02,329.53,-0.88,0.47,15239],[1123.83,326.62,-0.95,0.31,15264],[1123.35,324.43,-0.99,0.14,15282],[1123.21,322.1,-1.0,0.03,15301],[1123.24,320.54,-1.0,-0.06,15314],[1123.74,313.28,-1.0,-0.08,15372],[1124.54,303.48,-1.0,-0.08,15452],[1125.27,294.29,-1.0,-0.09,15526],[1126.21,284.23,-1.0,-0.09,15607],[1127.02,275.72,-1.0,-0.08,15676],[1127.62,266.33,-1.0,-0.08,15752],[1128.93,251.4,-1.0,-0.1,15873],[1129.71,245.27,-0.98,-0.18,15923],[1131.15,239.06,-0.96,-0.26,15974],[1132.29,235.87,-0.93,-0.38,16002],[1133.48,233.34,-0.89,-0.45,16024],[1135.24,230.08,-0.87,-0.5,16054],[1137.47,226.41,-0.83,-0.55,16089],[1140.18,222.62,-0.78,-0.62,16126],[1143.23,219.15,-0.75,-0.66,16164],[1146.01,216.02,-0.73,-0.69,16197],[1149.59,212.44,-0.71,-0.7,16238],[1154.37,207.5,-0.71,-0.71,16294],[1165.93,196.13,-0.68,-0.74,16424],[1170.82,192.34,-0.59,-0.81,16474],[1175.29,189.24,-0.56,-0.83,16518],[1177.92,187.55,-0.53,-0.85,16543],[1181.32,185.49,-0.48,-0.88,16575],[1186.49,182.91,-0.43,-0.9,16622],[1190.33,181.17,-0.42,-0.91,16656],[1200.4,176.41,-0.41,-0.91,16746],[1210.82,171.86,-0.41,-0.91,16837],[1214.17,170.21,-0.46,-0.89,16868],[1216.63,168.86,-0.54,-0.84,16890],[1219.03,167.07,-0.63,-0.78,16914],[1220.81,165.47,-0.7,-0.71,16934],[1222.28,163.87,-0.79,-0.61,16951],[1223.54,161.97,-0.85,-0.53,16970],[1225.04,159.48,-0.88,-0.47,16993],[1229.44,150.82,-0.9,-0.44,17071],[1240.35,128.59,-0.9,-0.44,17271],[1242.22,124.58,-0.92,-0.39,17307],[1242.85,122.67,-0.96,-0.28,17323],[1243.21,121.22,-0.98,-0.19,17335],[1243.49,119.45,-1.0,-0.09,17349],[1243.56,117.27,-1.0,0.01,17367],[1243.46,115.36,-0.99,0.1,17382],[1243.15,113.22,-0.98,0.22,17400],[1242.53,111.24,-0.94,0.34,17416],[1241.72,109.28,-0.89,0.45,17434],[1240.58,107.43,-0.83,0.56,17451],[1239.39,105.88,-0.76,0.65,17467],[1237.46,103.8,-0.69,0.72,17490],[1234.79,101.46,-0.65,0.76,17518],[1223.43,91.95,-0.64,0.77,17638],[1203.99,75.75,-0.64,0.77,17842],[1192.37,66.09,-0.64,0.77,17964],[1190.89,64.89,-0.63,0.78,17979],[1189.94,64.13,-0.63,0.78,17989],[1186.41,61.28,-0.65,0.76,18026],[1181.07,56.63,-0.66,0.75,18083]],"B":[[54.46,198.85,-0.06,1.0,0],[62.24,199.31,-0.05,1.0,63],[63.71,199.34,-0.05,1.0,75],[65.35,199.48,-0.05,1.0,88],[69.9,199.63,-0.07,1.0,125],[73.78,200.11,-0.14,0.99,156],[78.12,200.79,-0.17,0.99,192],[81.21,201.4,-0.17,0.98,217],[88.04,202.54,-0.16,0.99,273],[91.08,203.05,-0.17,0.98,298],[92.42,203.31,-0.27,0.96,309],[94.15,203.91,-0.4,0.92,324],[96.42,205.06,-0.52,0.86,344],[98.52,206.55,-0.66,0.75,365],[107.35,214.56,-0.69,0.73,461],[122.26,228.96,-0.69,0.72,628],[132.39,238.46,-0.73,0.69,740],[146.29,254.42,-0.74,0.67,911],[159.03,268.05,-0.72,0.69,1061],[163.43,272.32,-0.69,0.73,1111],[165.26,273.94,-0.63,0.77,1130],[178.1,284.3,-0.62,0.78,1264],[184.8,289.47,-0.57,0.82,1332],[189.03,291.92,-0.48,0.88,1371],[194.7,294.83,-0.41,0.91,1422],[201.25,297.36,-0.31,0.95,1479],[208.17,299.23,-0.24,0.97,1537],[212.57,300.19,-0.14,0.99,1573],[217.83,300.61,-0.04,1.0,1616],[224.37,300.69,0.03,1.0,1669],[230.2,300.28,0.1,0.99,1716],[236.44,299.43,0.19,0.98,1766],[243.4,297.7,0.28,0.96,1824],[248.77,295.88,0.36,0.93,1870],[252.92,294.09,0.43,0.9,1906],[259.79,290.69,0.49,0.87,1968],[263.16,288.35,0.59,0.81,2001],[271.87,281.96,0.59,0.8,2089],[280.34,275.67,0.61,0.79,2174],[284.61,272.06,0.68,0.73,2219],[286.97,269.54,0.8,0.61,2247],[288.07,267.54,0.91,0.41,2265],[289.01,265.02,0.96,0.27,2287],[290.11,260.17,0.97,0.22,2327],[292.11,251.51,0.97,0.24,2398],[293.58,245.84,0.96,0.27,2446],[294.86,241.76,0.92,0.39,2480],[297.06,237.73,0.86,0.52,2517],[298.63,235.5,0.78,0.63,2539],[301.5,232.21,0.73,0.69,2574],[303.67,230.16,0.62,0.78,2598],[306.68,228.07,0.44,0.9,2628],[329.4,217.64,0.42,0.91,2830],[352.34,207.16,0.42,0.91,3033],[358.46,204.37,0.41,0.91,3087],[364.31,201.72,0.38,0.92,3139],[367.56,200.58,0.3,0.95,3167],[371.14,199.56,0.23,0.97,3197],[374.58,198.94,0.15,0.99,3225],[377.49,198.62,0.07,1.0,3249],[380.53,198.52,-0.0,1.0,3273],[383.9,198.63,-0.1,1.0,3300],[387.61,199.21,-0.2,0.98,3331],[391.22,200.12,-0.28,0.96,3361],[394.41,201.22,-0.37,0.93,3388],[398.44,203.0,-0.45,0.89,3423],[401.13,204.57,-0.55,0.84,3448],[403.87,206.56,-0.61,0.79,3476],[406.18,208.45,-0.67,0.74,3500],[409.01,211.17,-0.73,0.68,3532],[411.33,213.94,-0.78,0.62,3561],[413.18,216.45,-0.83,0.56,3586],[414.64,218.83,-0.88,0.48,3608],[416.62,222.81,-0.92,0.4,3644],[422.82,237.71,-0.92,0.39,3774],[424.61,241.62,-0.9,0.43,3809],[426.16,244.71,-0.88,0.48,3837],[427.51,246.97,-0.85,0.53,3858],[428.95,249.15,-0.83,0.55,3879],[430.7,251.75,-0.8,0.6,3904],[435.46,257.76,-0.78,0.62,3966],[441.57,265.49,-0.8,0.6,4046],[444.91,270.35,-0.83,0.55,4093],[447.69,274.76,-0.86,0.51,4135],[453.03,283.92,-0.86,0.5,4221],[455.19,287.59,-0.86,0.5,4255],[455.62,288.35,-0.86,0.5,4262],[469.56,312.31,-0.87,0.5,4486],[473.44,319.57,-0.9,0.44,4552],[480.57,334.53,-0.9,0.44,4686],[482.29,337.8,-0.88,0.48,4716],[484.2,341.13,-0.85,0.52,4747],[486.91,345.3,-0.82,0.58,4787],[489.96,349.31,-0.77,0.64,4827],[505.18,367.26,-0.77,0.64,5017],[509.13,372.31,-0.8,0.6,5069],[513.89,378.83,-0.82,0.58,5134],[518.18,385.05,-0.82,0.57,5195],[526.5,397.13,-0.82,0.58,5313],[529.0,400.38,-0.79,0.61,5346],[529.79,401.41,-0.76,0.65,5357],[534.81,407.26,-0.73,0.68,5419],[541.53,414.08,-0.69,0.72,5496],[563.73,435.12,-0.69,0.72,5743],[567.46,438.96,-0.75,0.66,5786],[571.67,444.05,-0.78,0.62,5839],[573.47,446.57,-0.85,0.53,5864],[584.74,464.87,-0.84,0.54,6038],[589.68,472.11,-0.81,0.59,6108],[593.18,476.52,-0.76,0.65,6154],[598.43,482.21,-0.76,0.66,6216],[601.53,486.15,-0.79,0.61,6256],[619.24,509.2,-0.8,0.6,6491],[621.46,512.82,-0.89,0.45,6525],[622.91,516.41,-0.94,0.33,6556],[624.04,520.25,-0.97,0.25,6588],[624.79,523.75,-0.98,0.17,6617],[625.23,527.08,-1.0,0.09,6644],[625.39,530.16,-1.0,0.02,6669],[625.35,533.3,-1.0,-0.07,6695],[624.86,537.34,-0.98,-0.18,6728],[623.88,541.33,-0.96,-0.29,6761],[622.55,544.89,-0.92,-0.39,6791],[620.87,548.34,-0.87,-0.5,6822],[617.8,553.11,-0.77,-0.63,6868],[584.06,593.43,-0.77,-0.64,7292],[583.07,595.13,-0.89,-0.46,7308],[582.09,597.25,-0.94,-0.34,7327],[581.56,599.25,-0.98,-0.22,7343],[581.24,601.09,-1.0,-0.08,7358],[581.25,603.15,-1.0,0.05,7375],[581.42,604.97,-0.99,0.15,7390],[581.75,606.54,-0.96,0.26,7403],[582.39,608.51,-0.94,0.35,7419],[583.08,610.12,-0.89,0.45,7434],[584.13,611.99,-0.83,0.55,7451],[585.84,614.29,-0.76,0.65,7474],[594.3,623.88,-0.75,0.66,7577],[595.68,625.35,-0.74,0.67,7593],[609.36,640.64,-0.75,0.67,7759],[611.22,642.75,-0.75,0.66,7782],[620.71,653.43,-0.74,0.67,7897],[623.04,655.86,-0.71,0.71,7924],[624.45,657.15,-0.65,0.76,7939],[629.48,661.35,-0.61,0.79,7992],[634.57,664.94,-0.54,0.84,8042],[639.47,667.73,-0.47,0.88,8088],[665.37,681.28,-0.47,0.88,8324],[682.24,690.39,-0.46,0.89,8478],[689.86,694.04,-0.4,0.92,8546],[693.48,695.26,-0.26,0.97,8577],[697.4,696.07,-0.15,0.99,8609],[701.01,696.38,-0.06,1.0,8639],[702.83,696.41,0.03,1.0,8653],[704.92,696.25,0.09,1.0,8670],[738.05,693.34,0.09,1.0,8938],[742.22,692.97,0.09,1.0,8972],[743.39,692.87,0.09,1.0,8982],[761.02,691.37,0.07,1.0,9124],[766.02,691.21,-0.01,1.0,9165],[769.75,691.41,-0.12,0.99,9195],[775.22,692.35,-0.24,0.97,9240],[804.36,700.14,-0.24,0.97,9483],[812.6,701.62,-0.14,0.99,9550],[824.51,702.99,-0.09,1.0,9647],[847.7,704.82,-0.09,1.0,9835],[851.81,705.54,-0.22,0.98,9868],[856.37,706.8,-0.34,0.94,9906],[864.22,710.03,-0.39,0.92,9975],[866.89,711.23,-0.42,0.91,9998],[868.76,712.1,-0.38,0.92,10015],[873.44,713.95,-0.36,0.93,10056],[877.56,715.54,-0.32,0.95,10091],[882.08,716.83,-0.23,0.97,10129],[898.81,720.62,-0.2,0.98,10268],[905.41,721.67,-0.13,0.99,10322],[909.38,722.02,-0.06,1.0,10354],[914.95,722.23,0.03,1.0,10398],[946.7,720.77,0.04,1.0,10655],[951.55,720.81,-0.04,1.0,10694],[956.02,721.11,-0.08,1.0,10730],[960.01,721.5,-0.09,1.0,10762],[961.32,721.6,-0.18,0.98,10773],[994.23,727.78,-0.18,0.98,11043],[997.65,728.07,-0.04,1.0,11071],[1001.18,728.04,0.06,1.0,11099],[1004.2,727.68,0.17,0.99,11124],[1007.66,726.91,0.28,0.96,11152],[1046.44,715.31,0.28,0.96,11479],[1050.89,714.49,0.14,0.99,11515],[1055.31,714.02,0.05,1.0,11551],[1070.42,713.46,0.03,1.0,11673],[1074.32,713.36,0.03,1.0,11704],[1075.29,713.34,0.04,1.0,11712],[1078.72,713.19,0.05,1.0,11740],[1081.57,713.0,0.12,0.99,11763],[1084.07,712.54,0.27,0.96,11784],[1086.09,711.71,0.44,0.9,11801],[1087.95,710.62,0.56,0.83,11819],[1089.26,709.56,0.66,0.75,11832],[1090.76,708.15,0.73,0.68,11849],[1092.96,705.6,0.83,0.55,11876],[1104.2,687.96,0.88,0.47,12045],[1107.66,678.17,0.95,0.3,12128],[1115.15,653.3,0.93,0.36,12338],[1125.37,632.71,0.9,0.44,12523],[1129.48,624.33,0.91,0.41,12598],[1131.16,619.91,0.94,0.35,12637],[1131.52,618.82,0.96,0.29,12646],[1132.32,616.07,0.97,0.26,12669],[1135.68,603.1,0.97,0.24,12777],[1136.05,601.16,0.98,0.19,12793],[1141.2,574.37,0.98,0.18,13013],[1142.51,565.79,0.98,0.22,13083],[1144.09,561.45,0.9,0.44,13120],[1148.41,553.85,0.85,0.53,13191],[1152.89,547.48,0.72,0.69,13254],[1174.27,526.96,0.7,0.71,13492],[1181.97,518.89,0.76,0.65,13582],[1185.27,514.25,0.87,0.49,13628],[1188.18,507.96,0.94,0.34,13684],[1189.98,501.22,0.98,0.19,13740],[1190.48,496.04,1.0,0.02,13782],[1190.2,492.03,0.98,-0.17,13815],[1179.83,435.49,0.98,-0.19,14278],[1177.98,427.18,0.97,-0.23,14347],[1176.83,422.64,0.97,-0.25,14385],[1176.34,420.95,0.94,-0.35,14399],[1171.98,409.81,0.91,-0.42,14496],[1152.47,369.85,0.9,-0.44,14854],[1145.93,356.27,0.89,-0.46,14976],[1142.48,350.52,0.81,-0.59,15030],[1131.35,336.45,0.78,-0.63,15174],[1126.08,330.22,0.81,-0.59,15240],[1124.35,326.94,0.95,-0.32,15270],[1123.65,323.0,1.0,-0.08,15302],[1123.72,319.34,1.0,0.07,15332],[1124.3,313.47,1.0,0.09,15380],[1124.63,309.38,1.0,0.07,15413],[1124.7,307.46,1.0,0.09,15428],[1130.5,244.95,0.99,0.1,15934],[1131.87,238.54,0.96,0.3,15987],[1134.36,232.45,0.89,0.46,16040],[1138.51,225.62,0.81,0.58,16105],[1144.08,218.97,0.72,0.69,16175],[1165.91,197.02,0.69,0.72,16424],[1173.0,191.28,0.59,0.81,16498],[1178.18,187.99,0.51,0.86,16547],[1186.53,183.35,0.44,0.9,16624],[1200.66,177.05,0.41,0.91,16749],[1204.21,175.42,0.42,0.91,16781],[1211.01,172.28,0.42,0.91,16841],[1214.57,170.6,0.46,0.89,16873],[1216.91,169.25,0.56,0.83,16895],[1219.35,167.37,0.64,0.77,16920],[1221.11,165.77,0.7,0.71,16939],[1222.77,164.01,0.78,0.63,16958],[1224.04,162.16,0.86,0.52,16976],[1225.4,159.65,0.88,0.47,16999],[1227.27,156.07,0.89,0.45,17032],[1228.94,152.66,0.9,0.45,17062],[1231.13,148.31,0.9,0.44,17102],[1239.75,130.84,0.9,0.44,17259],[1240.86,128.59,0.91,0.42,17279],[1242.59,124.77,0.93,0.37,17313],[1243.42,122.22,0.97,0.26,17335],[1243.98,119.58,0.99,0.12,17356],[1244.09,116.7,1.0,-0.02,17380],[1243.88,114.23,0.99,-0.14,17400],[1243.47,112.19,0.97,-0.24,17416],[1242.97,110.53,0.93,-0.37,17430],[1242.11,108.78,0.88,-0.48,17446],[1241.14,107.21,0.84,-0.54,17461],[1240.01,105.53,0.77,-0.63,17477],[1238.69,104.2,0.68,-0.74,17492],[1235.82,101.69,0.65,-0.76,17523],[1232.43,98.91,0.64,-0.77,17558],[1226.59,93.97,0.65,-0.76,17620],[1215.36,84.33,0.65,-0.76,17740],[1211.19,80.75,0.64,-0.77,17784],[1198.87,70.67,0.64,-0.77,17912],[1197.2,69.24,0.64,-0.77,17930],[1192.8,65.56,0.64,-0.77,17976],[1191.35,64.35,0.64,-0.77,17991],[1190.87,63.97,0.63,-0.78,17996],[1190.7,63.83,0.63,-0.78,17998],[1187.32,61.11,0.63,-0.78,18033],[1186.88,60.75,0.63,-0.77,18038],[1181.4,56.25,0.64,-0.77,18095]],"yard":[[[609.36,640.64],[606.41,637.93],[605.06,636.8],[603.73,636.3],[602.48,636.13],[600.99,636.18],[599.43,636.6],[598.03,637.59],[594.74,640.61]],[[595.68,625.35],[598.03,628.27],[598.79,629.5],[599.16,630.37],[599.63,632.38],[599.53,633.94],[599.13,635.24],[597.98,636.95],[594.34,640.39]],[[575.0,645.17],[572.45,645.44],[560.0,646.71],[552.95,647.91],[537.05,650.11],[535.28,650.06],[534.1,649.75],[532.35,648.66],[523.89,643.72],[518.8,640.58],[511.87,636.48]],[[574.62,644.41],[572.19,644.82],[559.37,646.06],[553.48,646.81],[546.02,648.04],[537.82,649.45],[536.25,649.45],[534.52,649.13],[533.22,648.53],[531.34,647.35],[521.54,641.58]],[[518.8,640.58],[521.54,641.58],[526.03,642.97],[529.07,644.14],[534.72,647.41],[536.89,647.55],[539.61,647.42],[540.4,647.33]],[[552.87,644.55],[554.93,644.41],[558.9,643.13],[561.9,642.43]],[[553.11,643.58],[561.9,642.43],[568.07,642.79],[572.24,643.24],[582.12,643.14]],[[552.85,642.65],[560.08,641.69],[565.12,642.07],[568.07,642.79]],[[594.34,640.39],[592.91,641.49],[592.09,641.91],[590.49,642.27],[586.52,642.72],[582.12,643.14],[578.46,643.74],[574.62,644.41]],[[594.74,640.61],[593.25,641.75],[592.23,642.34],[590.23,642.81],[582.2,643.74],[575.0,645.17]],[[594.3,623.88],[591.66,620.33]],[[611.22,642.75],[616.13,647.39]],[[586.52,642.72],[590.23,642.81]],[[553.07,645.76],[557.99,645.15],[570.72,643.94],[572.22,643.9],[578.46,643.74]],[[540.4,647.33],[552.05,645.9],[553.07,645.76]],[[546.41,645.02],[552.87,644.55]],[[545.64,644.06],[550.19,643.77],[553.11,643.58]],[[545.31,643.1],[552.85,642.65]]],"st":[{"n":"기흥","x":59.24,"y":198.39,"dA":37.1,"dB":38.2,"lx":-26.2,"ly":-19.0},{"n":"강남대","x":162.25,"y":270.83,"dA":1098.3,"dB":1095.5,"lx":29.9,"ly":51.8},{"n":"지석","x":277.67,"y":276.43,"dA":2148.6,"dB":2152.7,"lx":75.6,"ly":16.1},{"n":"어정","x":355.57,"y":205.41,"dA":3059.5,"dB":3062.6,"lx":-16.2,"ly":-28.1},{"n":"동백","x":454.94,"y":286.5,"dA":4251.3,"dB":4246.6,"lx":-51.7,"ly":57.4},{"n":"초당","x":528.12,"y":398.78,"dA":5335.6,"dB":5331.7,"lx":-23.9,"ly":73.5},{"n":"삼가","x":622.86,"y":655.22,"dA":7922.7,"dB":7919.2,"lx":-40.0,"ly":44.5},{"n":"시청·용인대","x":741.58,"y":693.45,"dA":8966.2,"dB":8966.7,"lx":10.0,"ly":30.8},{"n":"명지대","x":866.58,"y":710.83,"dA":9996.6,"dB":9994.9,"lx":3.4,"ly":-32.2},{"n":"김량장","x":958.47,"y":721.18,"dA":10750.1,"dB":10749.8,"lx":16.2,"ly":28.1},{"n":"용인중앙시장","x":1072.76,"y":713.21,"dA":11691.6,"dB":11692.0,"lx":70.6,"ly":31.4},{"n":"고진","x":1129.91,"y":622.22,"dA":12609.6,"dB":12615.6,"lx":77.3,"ly":0.0},{"n":"보평","x":1177.23,"y":425.39,"dA":14352.8,"dB":14362.5,"lx":-62.5,"ly":45.4},{"n":"둔전","x":1124.19,"y":311.57,"dA":15386.2,"dB":15394.7,"lx":77.3,"ly":0.0},{"n":"전대·에버랜드","x":1188.63,"y":62.62,"dA":18004.9,"dB":18017.2,"lx":-21.7,"ly":-24.1}],"proj":{"lon0":127.115,"lat1":37.287,"kx":88599.1813125307,"ky":110540,"s":0.124,"mx":40,"my":40},"dep":{"x1":503.62,"y1":612.95,"x2":620.08,"y2":659.55},"shed":{"x1":535.48,"y1":640.64,"x2":555.26,"y2":651.6}};
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p){const e=document.createElementNS(NS,t);if(a)for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function tx(p,x,y,s,cls,extra){const t=el('text',Object.assign({x,y},cls?{class:cls}:{},extra||{}),p);t.textContent=s;return t;}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function cut(s,n){s=String(s??'');n=Math.max(1,Math.floor(n));return s.length>n?s.slice(0,Math.max(1,n-1))+'…':s;}
+function hm(t){const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds());}
+function p2(n){return String(n).padStart(2,'0');}
+
+// ===== 공통 데이터 =====
+const ST_DEF=[['기흥','GGS',110],['강남대','KUS',300],['지석','JSS',500],['어정','EJS',700],['동백','DBS',900],['초당','CDS',1090],
+['삼가','SGS',140],['시청·용인대','CYS',420],['명지대','MUS',700],['김량장','GNS',980],['용인중앙시장','SSS',1240],
+['고진','GJS',200],['보평','BPS',560],['둔전','DJS',920],['전대·에버랜드','JES',1280]];
+const ROWS=[{base:30,st:[11,12,13,14]},{base:225,st:[6,7,8,9,10]},{base:420,st:[0,1,2,3,4,5]}];
+const X0=40,X1=1360,HW=40,PL=24; // HW: 노선도 승강장 반폭(px), PL: 실제 승강장 반길이(m)
+const rowOf=i=>i<=5?2:i<=10?1:0;
+const upY=r=>ROWS[r].base+42, dnY=r=>ROWS[r].base+78;
+const ST=ST_DEF.map(a=>a.slice());
+const TYPES={walk:{n:'도보점검',c:'#4a90e2'},equip:{n:'장비차량 활용',c:'#f2c94c'},power:{n:'급전 후 점검',c:'#e05a5a'}};
+let RED='#e2463f';
+const LINES={up:'A선',down:'B선',both:'양선'};
+const VEH=['GIV','Unimog','RGM','Flat Car','ERT'];
+const WVEH=[...VEH,'LRV'];
+const REASONS=['통신두절','차량유치','전원OFF','기타'];
+const SLOT={GIV:0,Unimog:1,RGM:2};
+const LVL={'':'미지정',A:'레벨 A',B:'레벨 B',N:'단전 불필요'};
+const NEEDV=['Unimog','RGM','GIV','LRV'],VKO={Unimog:'유니목',RGM:'RGM',GIV:'GIV',LRV:'LRV'};
+const CIRC=['①','②','③','④'];
+const inR=(R,x,y)=>x>=R.x1&&x<=R.x2&&y>=R.y1&&y<=R.y2;
+const SD=(i,t)=>t==='A'?GEO.st[i].dA:GEO.st[i].dB;
+const ENDD=t=>(t==='A'?GEO.A:GEO.B).slice(-1)[0][4];
+// 노선도 차량기지 배치
+const DEP={x1:250,y1:578,x2:1250,y2:808},SHED={x1:470,y1:578,x2:790,y2:700};
+const SHED_Y=[600,630,660,690],SHED_N=['M5','M1','M2','M3'];
+let TRK='#8e9794',DTRK='#767b79';
+const VSLOT={GIV:1,Unimog:2,RGM:3,'Flat Car':0,ERT:0};
+const VDX={GIV:110,Unimog:175,RGM:235,'Flat Car':150,ERT:250},VMF={GIV:.55,Unimog:.55,RGM:.55,'Flat Car':.3,ERT:.75};
+
+const svg=document.getElementById('svg'),svg2=document.getElementById('svg2'),svg3=document.getElementById('svg3');
+let S=load();
+let testVeh=null;
+
+// ===== A/B 거리 환산 (역 기준 보간) =====
+function conv(d,from,to){const F=GEO.st.map((s,i)=>SD(i,from)),T=GEO.st.map((s,i)=>SD(i,to));
+  if(d<=F[0])return d-F[0]+T[0];if(d>=F[14])return d-F[14]+T[14];
+  for(let i=0;i<14;i++)if(d<=F[i+1])return T[i]+(d-F[i])/(F[i+1]-F[i])*(T[i+1]-T[i]);}
+function toT(dB,t){return t==='A'?conv(dB,'B','A'):dB;}
+function toB(d,t){return t==='A'?conv(d,'A','B'):d;}
+
+// ===== 작업 구간 기본값 =====
+function defRange(w){
+  let a=w.from,b=w.to,ia=w.incA!==false,ib=w.incB!==false;
+  if(a>b){[a,b]=[b,a];[ia,ib]=[ib,ia];}
+  const ca=SD(a,'B'),cb=SD(b,'B');
+  if(a===b)return [ca-PL,cb+PL];
+  let d1=ia?ca-PL:ca+PL,d2=ib?cb+PL:cb-PL;if(d2-d1<20)d2=d1+20;return [d1,d2];
+}
+function load(){
+  let d=null;
+  try{d=JSON.parse(localStorage.getItem('evl_mv_v1'));}catch(e){}
+  if(!d||!d.works)d={works:[
+    {id:'w1',opno:'001',dept:'궤도팀',name:'레일 육안점검',ac:'홍길동',veh:'',type:'walk',from:4,to:5,line:'up',status:'planned',incA:true,incB:false},
+    {id:'w2',opno:'002',dept:'전기팀',name:'급전선 점검',ac:'김철수',veh:'GIV',type:'power',from:11,to:12,line:'both',status:'active',incA:true,incB:true,lvl:'B',shorts:[{note:'고진역 시점부',d:null},{note:'보평역 종점부',d:null}],note:'고진 구내 급전선 클램프 1개소 교체 필요, 내일 계속'}
+  ],memos:[],veh:{},ver:4,view:'sch'};
+  if(d.ver!==4){d.ver=4;d.veh={};d.memos=(d.memos||[]).map(m=>Object.assign(m,{y:Math.min(m.y,560)}));}
+  d.works.forEach(w=>{(w.shorts||[]).forEach(o=>{if(o.d!=null&&!o.t){const t0=w.line==='down'?'B':'A';o.t=t0;o.d=toT(o.d,t0);}});delete w.pin;if(w.incA===undefined)w.incA=true;if(w.incB===undefined)w.incB=true;if(w.d1==null){[w.d1,w.d2]=defRange(w);}});
+  d.view=d.view||'sch';d.inset=d.inset!==false;return d;
+}
+function save(){try{localStorage.setItem('evl_mv_v1',JSON.stringify(S));}catch(e){}}
+function uid(){return Math.random().toString(36).slice(2,9);}
+
+// ===== 노선도 좌표 <-> 거리 =====
+const BREAK={21:null,10:null};
+function knots(r,t){
+  const ids=ROWS[r].st,k=[];const first=ids[0],last=ids[ids.length-1];
+  const b21=SD(6,t)-PL-20,b10=(SD(10,t)+SD(11,t))/2;
+  if(r===2)k.push([X0,SD(0,t)-PL-40]);else if(r===1)k.push([X0,b21]);else k.push([X0,b10]);
+  ids.forEach(i=>{k.push([ST[i][2]-HW,SD(i,t)-PL]);k.push([ST[i][2]+HW,SD(i,t)+PL]);});
+  if(r===2){k.push([1200,toT(7400,t)]);k.push([X1,b21]);}else if(r===1)k.push([X1,b10]);else k.push([X1,ENDD(t)]);
+  return k;
+}
+function sch2d(r,x,t){const k=knots(r,t);if(x<=k[0][0])return k[0][1];for(let i=0;i<k.length-1;i++){if(x<=k[i+1][0]){const f=(x-k[i][0])/(k[i+1][0]-k[i][0]);return k[i][1]+f*(k[i+1][1]-k[i][1]);}}return k[k.length-1][1];}
+function rowSpan(r,t){const k=knots(r,t);return [k[0][1],k[k.length-1][1]];}
+function d2x(r,d,t){const k=knots(r,t);if(d<=k[0][1])return k[0][0];for(let i=0;i<k.length-1;i++){if(d<=k[i+1][1]){const f=(d-k[i][1])/((k[i+1][1]-k[i][1])||1);return k[i][0]+f*(k[i+1][0]-k[i][0]);}}return k[k.length-1][0];}
+function d2sch(d,t){for(const r of [2,1,0]){const [a,b]=rowSpan(r,t);if(d<=b||r===0)return {r,x:d2x(r,d,t)};}}
+
+// ===== 실제 선로도 =====
+function trkPts(t){return t==='A'?GEO.A:GEO.B;}
+let OFF=2.5;
+function ptAt(t,d){const P=trkPts(t);let i=1;while(i<P.length-1&&P[i][4]<d)i++;const a=P[i-1],b=P[i];const f=Math.max(0,Math.min(1,(d-a[4])/((b[4]-a[4])||1)));
+  return [a[0]+(b[0]-a[0])*f+((a[2]+b[2])/2)*OFF,a[1]+(b[1]-a[1])*f+((a[3]+b[3])/2)*OFF];}
+function subLine(t,d1,d2){const P=trkPts(t),o=[ptAt(t,d1)];P.forEach(p=>{if(p[4]>d1&&p[4]<d2)o.push([p[0]+p[2]*OFF,p[1]+p[3]*OFF]);});o.push(ptAt(t,d2));return o;}
+function nearestTrk(x,y,only){let best=null;(only?[only]:['A','B']).forEach(t=>{const P=trkPts(t);for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;
+  const f=L?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L)):0;const qx=a[0]+f*dx,qy=a[1]+f*dy,dd=Math.hypot(x-qx,y-qy);
+  if(!best||dd<best.dd)best={dd,t,d:a[4]+f*(b[4]-a[4])};}});return best;}
+const GD=GEO.dep,GS=GEO.shed;
+function dep2map(x,y){return [GD.x1+(x-DEP.x1)/(DEP.x2-DEP.x1)*(GD.x2-GD.x1),GD.y1+(y-DEP.y1)/(DEP.y2-DEP.y1)*(GD.y2-GD.y1)];}
+function map2dep(x,y){return [DEP.x1+(x-GD.x1)/(GD.x2-GD.x1)*(DEP.x2-DEP.x1),DEP.y1+(y-GD.y1)/(GD.y2-GD.y1)*(DEP.y2-DEP.y1)];}
+
+// ===== 노선도 정적 =====
+let gTrk,gStat;
+function drawStatic(){
+  if(gStat)gStat.remove();
+  const g=el('g',{});svg.insertBefore(g,svg.firstChild);gStat=g;gTrk=el('g',{},g);
+  ROWS.forEach((R,r)=>{
+    el('line',{x1:X0,y1:upY(r),x2:X1,y2:upY(r),class:'trk'},gTrk);
+    el('line',{x1:X0,y1:dnY(r),x2:X1,y2:dnY(r),class:'trk'},gTrk);
+    tx(g,22,upY(r)+4,'A','small',{'text-anchor':'middle'});
+    tx(g,22,dnY(r)+4,'B','small',{'text-anchor':'middle'});
+  });
+  const mid=r=>(upY(r)+dnY(r))/2+4;
+  tx(g,X1,mid(1),'고진역으로 →','small',{'text-anchor':'end'});
+  tx(g,X0+2,mid(1),'← 초당역','small');
+  tx(g,X0+2,upY(0)-20,'← 용인중앙시장역에서','small');
+  tx(g,1230,mid(2),'삼가역으로 →','small',{'text-anchor':'end'});
+  [[2,X0],[0,X1]].forEach(([r,x])=>{[upY(r),dnY(r)].forEach(y=>el('line',{x1:x,y1:y-11,x2:x,y2:y+11,stroke:'#e9f3f1','stroke-width':4},g));});
+  ST.forEach((s,i)=>{const b=ROWS[rowOf(i)].base,x=s[2];
+    [x-HW,x+HW].forEach(xx=>el('line',{x1:xx,y1:b+18,x2:xx,y2:b+102,stroke:'#e9f3f1','stroke-width':1,'stroke-dasharray':'2 3',opacity:.6},g));
+    el('rect',{x:x-HW,y:b+18,width:HW*2,height:10,class:'stbox'},g);
+    el('rect',{x:x-HW,y:b+92,width:HW*2,height:10,class:'stbox'},g);
+    tx(g,x+HW+4,b+28,'A',null,{class:'stab'});tx(g,x+HW+4,b+102,'B',null,{class:'stab'});
+    tx(g,x,b+122,s[0]+'역('+s[1]+')','stname');
+  });
+  // 차량기지 (OMSF 배선도 기준)
+  const r=2,xb=t=>d2x(r,toT(t,'B'),'B');
+  const jB1=xb(7593),jB2=xb(7759);
+  const P=(d,w,c)=>el('path',{d,fill:'none',stroke:c||DTRK,'stroke-width':w||9,'stroke-linejoin':'round','stroke-linecap':'butt'},g);
+  const P2=(d,w,c)=>el('path',{d,fill:'none',stroke:c||TRK,'stroke-width':w||6,'stroke-linejoin':'round'},g);
+  // 건넘선 (OSM 실제 위치, 고진 부근은 도면 기준 추정)
+  SXO().forEach(([r,xa,xb])=>P(`M${xa} ${upY(r)} L${xb} ${dnY(r)}`,6,TRK));
+  drawDepot(g);
+}
+
+
+// 차량기지 배선 (노선도와 실제 선로도 확대 창이 함께 사용)
+// 검수고 부분 확대 (확대 창 전용): 기준점 (870, M3) 중심으로 sc배
+const SH_AX=870;function shT(x,y,sc){const ay=SHED_Y[3];return [SH_AX+(x-SH_AX)*sc,ay+(y-ay)*sc];}
+function shTi(x,y,sc){const ay=SHED_Y[3];return [SH_AX+(x-SH_AX)/sc,ay+(y-ay)/sc];}
+function drawDepot(g,sc){
+  sc=sc||1;
+  const r=2,xb=t=>d2x(r,toT(t,'B'),'B');const jB1=xb(7593),jB2=xb(7759),yB=dnY(r);
+  const AUTO='#8c96a0',MAN='#3cc8e0',W=7;
+  const L=(d,c,p)=>el('path',{d,fill:'none',stroke:c,'stroke-width':W,'stroke-linejoin':'round','stroke-linecap':'butt'},p||g);
+  const [y5,y1,y2,y3]=SHED_Y,yM4=730,yS1=758,yS2=788;
+  const s1=jB1-235,s2=jB2-235;
+  // 본선 진출입: S1·S2가 나란히 뻗다가 완만한 S자로 B선에 합류
+  if(sc===1){L(`M${s1} ${yS1} C${s1+125} ${yS1} ${jB1-125} ${yB} ${jB1} ${yB}`,AUTO);
+    L(`M${s2} ${yS2} C${s2+125} ${yS2} ${jB2-125} ${yB} ${jB2} ${yB}`,AUTO);}
+  else{L(`M${s1} ${yS1} Q${s1+50} ${yS1} ${ICUT} ${yS1-24}`,AUTO);L(`M${s2-40} ${yS2} Q${s2+10} ${yS2} ${ICUT} ${yS2-24}`,AUTO);
+    tx(g,ICUT-4,yS1-34,'본선 →',null,{class:'trkn','text-anchor':'end'});}
+  // Track S1, S2, M4, X12(S1↔S2)
+  L(`M270 ${yS2} L${s2} ${yS2}`,AUTO);
+  L(`M300 ${yS2} Q320 ${yS2} 330 ${(yS1+yS2)/2} Q340 ${yS1} 360 ${yS1} L${s1} ${yS1}`,AUTO);
+  L(`M390 ${yS1} Q410 ${yS1} 420 ${(yS1+yM4)/2} Q430 ${yM4} 450 ${yM4} L770 ${yM4} Q790 ${yM4} 800 ${(yS1+yM4)/2} Q810 ${yS1} 830 ${yS1}`,AUTO);
+  L(`M${s1-45} ${yS1} L${s1-10} ${yS2}`,AUTO);
+  // 검수고 출입선 (검수고 그림 확대 시에도 이어지게)
+  const [ex,ey]=shT(870,y2,sc);
+  L(`M${ex} ${ey} Q895 ${ey} 905 ${(ey+yS1)/2} Q915 ${yS1} 940 ${yS1}`,AUTO);
+  // VCIF
+  el('rect',{x:540,y:yM4-11,width:120,height:22,fill:'none',stroke:'#e8eef3','stroke-width':1,'stroke-dasharray':'3 3'},g);
+  if(sc===1)tx(g,600,yM4-15,'VCIF (세차·검사동)','small',{'text-anchor':'middle'});
+  el('rect',{x:262,y:yS2-6,width:10,height:12,fill:'#111',stroke:'#ddd','stroke-width':1},g);
+  [['Track M4',480,yM4-9],['Track S1',700,yS1-9],['Track S2',700,yS2-9]].forEach(([t,x,y])=>tx(g,x,y,t,null,{class:'trkn'}));
+  [['YAX1',300,yS2+16],['YAX2',392,yS1+18],['YAX3',808,yS1+18],['YAX4',922,yS1+18],['YAX5',s1-62,yS1-9],['YAX6',s1-22,yS2+16]].forEach(([t,x,y])=>tx(g,x,y,t,null,{class:'swn'}));
+  if(sc===1)tx(g,DEP.x2-8,DEP.y2-4,'차량기지 (OMSF)','small',{'text-anchor':'end'});else tx(g,ICUT-4,534,'차량기지 (OMSF)','small',{'text-anchor':'end'});
+  // ===== 검수고 (수동운전 구역, 청록) =====
+  const gs=el('g',sc!==1?{transform:`translate(${SH_AX},${y3}) scale(${sc}) translate(${-SH_AX},${-y3})`}:{},g);
+  L(`M${SHED.x1+12} ${y5} L800 ${y5} Q818 ${y5} 830 ${(y5+y2)/2} Q842 ${y2} 860 ${y2}`,MAN,gs);
+  L(`M${SHED.x1+12} ${y1} L750 ${y1} L790 ${y2}`,MAN,gs);
+  L(`M${SHED.x1+12} ${y2} L870 ${y2}`,MAN,gs);
+  L(`M${SHED.x1+12} ${y3} L720 ${y3} L760 ${y2}`,MAN,gs);
+  el('rect',{'pointer-events':'none',x:SHED.x1,y:SHED.y1,width:SHED.x2-SHED.x1,height:SHED.y2-SHED.y1,fill:'rgba(255,255,255,.04)',stroke:'#e8eef3','stroke-width':1.4},gs);
+  tx(gs,SHED.x1,SHED.y1-6,'Maintenance Building (검수고)',null,{class:'shedt',style:'text-anchor:start'});
+  SHED_Y.forEach(y=>el('rect',{x:SHED.x1+6,y:y-6,width:10,height:12,fill:'#111',stroke:'#ddd','stroke-width':1},gs));
+  SHED_Y.forEach((y,i)=>tx(gs,SHED.x1+24,y-9,'Track '+SHED_N[i],null,{class:'trkn'}));
+  [['YMX1',762,y3+4],['YMX2',786,y2+18],['YMX3',848,y2+18]].forEach(([t,x,y])=>tx(gs,x,y,t,null,{class:'swn'}));
+}
+// 노선도 건넘선 (행, A선 x, B선 x) — 기지 앞 X22·X23은 실제 위치
+function SXO(){const gi=ST[0][2]+HW,go=ST[11][2],je=ST[14][2]-HW,o=[
+  [2,gi+35,gi+10],[2,gi+70,gi+95],            // 기흥: / \
+  [0,go-HW-20,go-HW-45],[0,go+HW+20,go+HW+45], // 고진: / 역 \
+  [0,je-120,je-95],[0,je-30,je-55]];           // 전대 진입 전: \  /
+  XO().filter(x=>x.n==='X22'||x.n==='X23').forEach(x=>{const qa=d2sch(x.a,'A'),qb=d2sch(x.b,'B');o.push([2,qa.x,qb.x]);});return o;}
+function XO(){const G=SD(11,'A'),GB=SD(11,'B');return [
+  {n:'X21',a:167.6,b:124.6},{n:'X21',a:211.3,b:272.9},{n:'X22',a:7545,b:7577},{n:'X23',a:7840,b:7781},
+  {n:'X31',a:G-210,b:GB-170},{n:'X32',a:G+170,b:GB+210},{n:'X33',a:17842,b:17912.2},{n:'X34',a:17963.8,b:17929.9}];}
+// ===== 작업 구간 =====
+function tracksOf(w){return w.line==='both'?['A','B']:[w.line==='down'?'B':'A'];}
+function rowSegs(w,t){const d1=toT(w.d1,t),d2=toT(w.d2,t),out=[];
+  [2,1,0].forEach(r=>{const [a,b]=rowSpan(r,t);if(d2<a||d1>b)return;out.push({r,x1:d2x(r,Math.max(d1,a),t),x2:d2x(r,Math.min(d2,b),t),s:d1>=a,e:d2<=b});});return out;}
+function title(w){return (w.status==='active'?'● ':'○ ')+w.opno+' '+w.name;}
+function vehsOf(w){return w.vehs||(w.veh?[w.veh]:[]);}
+function vehTxt(w){const v=vehsOf(w);return v.length?v.map(x=>VKO[x]||x).join('·')+(w.ato?' ('+w.ato+')':''):'불필요';}
+function sub(w){return '차량 '+vehTxt(w)+(w.ac?' · 지역 '+w.ac:'');}
+// 작업 구간 색: 급전 후 점검=적색, 단전 B=파랑, 그 외(단전 A·미지정)=초록
+const WC={power:'#e2463f',A:'#2fb85a',B:'#3b82f6',N:'#e8c32e'};function wc(w){return w.type==='power'?WC.power:w.lvl==='B'?WC.B:w.lvl==='N'?WC.N:WC.A;}
+function lvlText(w){return w.lvl==='B'?`단전B·단락${(w.shorts||[]).length}`:w.lvl==='A'?'단전A':w.lvl==='N'?'단전불필요':'';}
+function bandText(w){const l=lvlText(w);return (w.emerg?'[비상] ':'')+title(w)+' · 차량 '+vehTxt(w)+(w.ac?' · 지역 '+w.ac:'')+(l?' · '+l:'');}
+
+// ===== 차량 =====
+function V(n){return S.veh[n]||{st:'shed'};}
+function vColor(v){return v.manual&&v.st!=='shed'?'#f28c28':'#f2c94c';}
+function vClass(v){return v.st==='shed'?'':v.manual?'blinkM':'blinkY';}
+function locText(v){
+  const gx=v.gpsDriver&&!v.gpsEnd?' · '+v.gpsDriver+(v.gpsAcc!=null?' ±'+v.gpsAcc+'m':''):(v.gpsEnd?' · 운행 종료':'');
+  return locText0(v)+gx;}
+function locText0(v){
+  if(v.st==='yard')return '차량기지 (검수고 밖)';
+  const t=v.t;let best=null;GEO.st.forEach((s,i)=>{const dd=Math.abs(SD(i,t)-v.d);if(!best||dd<best.dd)best={dd,i};});
+  if(best.dd<=60)return ST[best.i][0]+'역 ('+t+'선)';
+  if(v.d<SD(0,t))return '기흥역 끝 ('+t+'선)';
+  let a=0;for(let i=0;i<15;i++)if(SD(i,t)<v.d)a=i;
+  if(a===14)return '전대·에버랜드역 끝 ('+t+'선)';
+  return ST[a][0]+'역~'+ST[a+1][0]+'역 ('+t+'선)';
+}
+// 기지 선로를 촘촘히 점으로 나눠 두고, 차량은 가장 가까운 선로 위(방향 포함)에 붙인다
+let DSAMP=null;
+function depSamples(){
+  if(DSAMP)return DSAMP;DSAMP=[];
+  const hs=el('svg',{width:1,height:1,style:'position:absolute;left:-9999px;top:0;visibility:hidden'});document.body.appendChild(hs);
+  const g=el('g',{},hs);drawDepot(g,1);
+  g.querySelectorAll('path').forEach((p,pi)=>{const c=p.getAttribute('stroke');if(c!=='#3cc8e0'&&c!=='#8c96a0')return;
+    const L=p.getTotalLength(),shed=c==='#3cc8e0';for(let l=0;l<=L;l+=2){const a=p.getPointAtLength(Math.max(0,l-1)),b=p.getPointAtLength(Math.min(L,l+1)),q=p.getPointAtLength(l);
+      DSAMP.push([q.x,q.y,Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI,shed,pi]);}});
+  hs.remove();return DSAMP;}
+function normA(a){while(a>90)a-=180;while(a<=-90)a+=180;return a;}
+function snapDep(x,y){let b=null,bd=1e9;depSamples().forEach(q=>{const d=(q[0]-x)**2+(q[1]-y)**2;if(d<bd){bd=d;b=q;}});return {x:b[0],y:b[1],a:normA(b[2]),shed:b[3],pi:b[4]};}
+function depBase(n,v){if(v.mx!=null)return [v.mx,v.my];if(v.st==='yard'&&v.gx!=null)return map2dep(v.gx,v.gy);return [SHED.x1+VDX[n],SHED_Y[VSLOT[n]]];}
+// 노선도 좌표 [x, y, 각도, 검수고선로 여부]
+function schPos(n,v){if(v.st==='line'){const q=d2sch(v.d,v.t);return [q.x,v.t==='A'?upY(q.r):dnY(q.r),0,false,-1];}
+  const [bx,by]=depBase(n,v);const q=snapDep(bx,by);return [q.x,q.y,q.a,q.shed,q.pi];}
+// 실제 선로도: 선로 방향 각도
+function trkAng(t,d){const a=ptAt(t,d-3),b=ptAt(t,d+3);return normA(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI);}
+function nearPoly(lines,x,y){let best=null;lines.forEach(l=>{for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;
+  const f=L?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L)):0;const qx=a[0]+f*dx,qy=a[1]+f*dy,dd=Math.hypot(x-qx,y-qy);
+  if(!best||dd<best.dd)best={dd,x:qx,y:qy,a:normA(Math.atan2(dy,dx)*180/Math.PI)};}});return best;}
+// 차량 옆모습 아이콘 (오른쪽이 앞) — 사진 참고
+const TRAILERS=['Flat Car','ERT'],TRACTORS=['Unimog','GIV'];
+function vBody(g,n,C,OL){const P=(t,a)=>el(t,a,g),D='#1b1f24',W='#2b3a48',sw={stroke:OL,'stroke-width':1.4,'stroke-linejoin':'round'};
+  const wh=(xs,y,r)=>xs.forEach(x=>{P('circle',{cx:x,cy:y,r,fill:D,stroke:'#9aa3ab','stroke-width':.8});P('circle',{cx:x,cy:y,r:r*.35,fill:'#9aa3ab'});});
+  if(n==='Unimog'){P('rect',Object.assign({x:-31,y:-5,width:30,height:10,rx:1,fill:C},sw));P('rect',{x:-29,y:-9,width:10,height:4,fill:'#8b9096',stroke:D,'stroke-width':.8});
+    P('path',Object.assign({d:'M-3 5 L-3 -14 L20 -14 L24 -6 L30 -5 L31 5 Z',fill:C},sw));P('rect',{x:0,y:-11,width:8,height:6,rx:1,fill:W});P('rect',{x:10,y:-11,width:9,height:6,rx:1,fill:W});
+    P('rect',{x:27,y:0,width:5,height:5,fill:'#c8322a'});P('rect',{x:-31,y:5,width:62,height:2,fill:D});wh([-17,17],8,6.2);wh([-28,28],10,2);}
+  else if(n==='GIV'){P('rect',Object.assign({x:-31,y:-3,width:62,height:8,rx:1,fill:C},sw));P('rect',Object.assign({x:-27,y:-9,width:18,height:6,fill:C},sw));
+    P('path',Object.assign({d:'M6 -3 L6 -15 L28 -15 L31 -10 L31 -3 Z',fill:C},sw));[9,16,23].forEach(x=>P('rect',{x,y:-13,width:5,height:6,fill:W}));
+    P('rect',{x:-31,y:5,width:62,height:2,fill:D});wh([-23,-15,15,23],9,3.4);}
+  else if(n==='Flat Car'){P('rect',Object.assign({x:-30,y:-9,width:60,height:7,fill:C},sw));
+    P('rect',Object.assign({x:-32,y:-2,width:64,height:6,rx:1,fill:C},sw));
+    [-30,-15,0,15,28].forEach(x=>P('rect',{x,y:-11,width:2.4,height:10,fill:'#e8572a'}));P('rect',{x:-26,y:4,width:52,height:3,fill:D});wh([-23,-15,15,23],9,3.4);}
+  else if(n==='RGM'){P('rect',Object.assign({x:-32,y:-14,width:64,height:18,rx:2,fill:C},sw));P('rect',{x:-29,y:-11,width:7,height:6,fill:W});P('rect',{x:22,y:-11,width:7,height:6,fill:W});
+    P('rect',{x:-4,y:-10,width:8,height:12,fill:'#9aa3ab',stroke:D,'stroke-width':.6});P('line',{x1:-32,y1:-4,x2:32,y2:-4,stroke:D,'stroke-width':1});
+    P('rect',{x:-24,y:4,width:48,height:3.5,fill:D});wh([-26,-19,19,26],9.5,3.4);}
+  else if(n==='ERT'){P('path',{d:'M24 3 L32 3',stroke:'#c9cfd5','stroke-width':2});P('rect',{x:30,y:2,width:2.5,height:7,fill:'#c9cfd5'});
+    P('rect',Object.assign({x:-31,y:-15,width:56,height:19,rx:4,fill:C},sw));P('rect',{x:-31,y:1,width:56,height:3,fill:'#cfd5db'});
+    P('rect',{x:2,y:-12,width:7,height:13,fill:'#a61f1a',stroke:'#e8eef3','stroke-width':.6});P('rect',{x:13,y:-11,width:7,height:5,fill:W});P('rect',{x:20,y:-14,width:3,height:2,fill:'#4ea3ff'});
+    wh([-13,-4],7,4);}
+  else{P('rect',Object.assign({x:-30,y:-11,width:60,height:22,rx:6,fill:C},sw));}}
+function vIcon(p,n,v,x,y,k,a,vs){vs=vs||v;
+  const g=el('g',{transform:vTf(x,y,k,a),'data-veh':n},p);
+  const inner=el('g',vClass(vs)?{class:vClass(vs)}:{},g);
+  const C=n==='ERT'?'#d9342b':vColor(vs);const OL=n==='ERT'?(vs.st==='shed'?'#111':vs.manual?'#f28c28':'#f2c94c'):'#111';
+  el('rect',{x:-36,y:-17,width:72,height:46,fill:'rgba(0,0,0,0)'},g);
+  vBody(inner,n,C,OL);
+  tx(inner,0,25,n,null,{'text-anchor':'middle','font-size':13,'font-weight':800,fill:'#ffffff',stroke:'#0f1720','stroke-width':3.5,'paint-order':'stroke'});
+  return g;
+}
+// 결합된 트레일러(Flat Car·ERT)를 끄는 차량 뒤에 이어 그림. 반환값: 위치 갱신 함수
+function cplOf(tn){return TRAILERS.filter(t=>V(t).cpl===tn);}
+function drawTrailers(p,tn,x,y,k,a){const ts=cplOf(tn);if(!ts.length)return ()=>{};const v=V(tn);
+  const gs=ts.map(t=>vIcon(p,t,V(t),x,y,k,a,v));
+  const place=(x,y,a)=>gs.forEach((g,i)=>{const off=(i+1)*68*k,r=(a||0)*Math.PI/180;g.setAttribute('transform',vTf(x-Math.cos(r)*off,y-Math.sin(r)*off,k,a));});
+  place(x,y,a);return place;}
+function vTf(x,y,k,a){return `translate(${x},${y})${a?` rotate(${a})`:''} scale(${k})`;}
+function pin(p,x,y,s){const g=el('g',{transform:`translate(${x},${y}) scale(${s||1})`},p);el('line',{x1:0,y1:0,x2:-5,y2:9,stroke:'#555','stroke-width':1.6,'stroke-linecap':'round'},g);el('circle',{cx:2,cy:-3,r:5,fill:'#e2463f',stroke:'#7a1f1a','stroke-width':1},g);el('circle',{cx:0.5,cy:-4.5,r:1.6,fill:'#ff9b94'},g);return g;}
+const PIN_HTML='<svg width="13" height="15" viewBox="-8 -9 14 19" style="vertical-align:-2px;margin-right:4px"><line x1="0" y1="0" x2="-5" y2="9" stroke="#ccc" stroke-width="1.6" stroke-linecap="round"/><circle cx="2" cy="-3" r="5" fill="#e2463f" stroke="#7a1f1a"/><circle cx="0.5" cy="-4.5" r="1.6" fill="#ff9b94"/></svg>';
+function stickerBox(p,x,y,k,c,head,body,attrs){
+  const g=el('g',Object.assign({transform:`translate(${x},${y})${k!==1?` scale(${k})`:''}`},attrs||{}),p);
+  el('rect',{width:210,height:62,rx:4,fill:'rgba(250,240,190,.62)',stroke:c,'stroke-width':2.5,'stroke-opacity':.85},g);
+  el('rect',{width:210,height:6,fill:c,'fill-opacity':.8},g);
+  pin(g,12,19,1);tx(g,24,22,cut(head,20),null,{fill:'#1e2a24','font-size':13,'font-weight':700});
+  const n=String(body||'').replace(/\s+/g,' ').trim();
+  const f=fitText(n,194,30);f.lines.forEach((l,i)=>tx(g,8,31+f.fs*(i+1)*1.12-1,l,null,{fill:'#1f1f1f','font-size':f.fs}));
+  if(n){const t=document.createElementNS(NS,'title');t.textContent=head+'\n'+n;g.appendChild(t);}
+  return g;
+}
+// 글자 폭(대략): 한글·전각 1em, 그 밖 0.56em
+function chW(ch,fs){return (/[ᄀ-ￜ]/.test(ch)?1:.56)*fs;}
+function wrapTxt(t,maxW,fs){const L=[];let cur='',w=0;for(const ch of t){const cw=chW(ch,fs);if(w+cw>maxW&&cur){L.push(cur);cur=ch===' '?'':ch;w=ch===' '?0:cw;}else{cur+=ch;w+=cw;}}if(cur)L.push(cur);return L;}
+function fitText(t,maxW,maxH){if(!t)return {fs:12,lines:[]};
+  for(const fs of [12,11,10,9,8,7]){const L=wrapTxt(t,maxW,fs),n=Math.max(1,Math.floor(maxH/(fs*1.12)));if(L.length<=n)return {fs,lines:L};}
+  const fs=7,n=Math.floor(maxH/(fs*1.12)),L=wrapTxt(t,maxW,fs).slice(0,n);L[n-1]=L[n-1].slice(0,-1)+'…';return {fs,lines:L};}
+function sticker(p,w,x,y,k){return stickerBox(p,x,y,k,wc(w),w.opno+' '+w.name,w.note,{'data-w':w.id});}
+function stickerOld(p,w,x,y,k){
+  const c=wc(w);
+  const g=el('g',{transform:`translate(${x},${y})${k!==1?` scale(${k})`:''}`,'data-w':w.id},p);
+  el('rect',{width:210,height:62,rx:4,fill:'#f4ecc2',stroke:c,'stroke-width':3},g);
+  el('rect',{width:210,height:6,fill:c},g);
+  pin(g,12,19,1);tx(g,24,22,cut(w.opno+' '+w.name,20),null,{fill:'#1e2a24','font-size':13,'font-weight':700});
+  const n=String(w.note||sub(w));
+  tx(g,8,40,cut(n.slice(0,24),24),null,{fill:'#2b2b2b','font-size':12});
+  if(n.length>24)tx(g,8,56,cut(n.slice(24),24),null,{fill:'#2b2b2b','font-size':12});
+  return g;
+}
+
+// ===== 렌더: 노선도 =====
+let gDyn;
+function renderSch(){
+  if(gDyn)gDyn.remove();
+  gDyn=el('g',{},svg);
+  const gR=el('g',{},gDyn),gB=el('g',{},gDyn),gV=el('g',{},gDyn),gH=el('g',{},gDyn),gL=el('g',{},gDyn),gK=el('g',{},gDyn);
+  S.works.filter(w=>w.status!=='done'&&w.status!=='cancel'&&!w.sectBad).forEach(w=>{
+    const c=wc(w),pl=w.status==='planned',ts=tracksOf(w);
+    const segsA=rowSegs(w,ts[0]);
+    // 급전: 선로 적색
+    ts.forEach(t=>rowSegs(w,t).forEach(s=>el('line',{'data-w':w.id,x1:s.x1,y1:t==='A'?upY(s.r):dnY(s.r),x2:s.x2,y2:t==='A'?upY(s.r):dnY(s.r),stroke:c,'stroke-width':7},gR)));
+    segsA.forEach((s,si)=>{
+      const yTop=(ts.includes('A')?upY(s.r):dnY(s.r))-14,yBot=(ts.includes('B')?dnY(s.r):upY(s.r))+14;
+      el('rect',{'data-w':w.id,x:s.x1,y:yTop,width:Math.max(4,s.x2-s.x1),height:yBot-yTop,rx:4,fill:c,'fill-opacity':pl?.16:.3,stroke:c,'stroke-width':2.5,'stroke-opacity':pl?.6:1},gB);
+      const wpx=s.x2-s.x1-10;if(wpx>24){
+        const ty=ts.length===2?(upY(s.r)+dnY(s.r))/2+4:(ts[0]==='A'?upY(s.r)-4:dnY(s.r)+13);
+        tx(gB,s.x1+6,ty,cut(bandText(w),wpx/7.2),null,{'data-w':w.id,class:'btxt'});
+      }
+      // 손잡이
+      const hy=yTop-4,hh=yBot-yTop+8;
+      if(s.s)handleSch(gH,w,s.r,ts[0],s.x1,hy,hh,'d1',c);
+      if(s.e)handleSch(gH,w,s.r,ts[0],s.x2,hy,hh,'d2',c);
+    });
+    shortsOf(w).forEach((sd,i)=>{const q=d2sch(sd.d,sd.t);groundSch(gH,w,i,q.r,sd.t,q.x);});
+    if(w.note&&segsA.length){const s=segsA[0],ax=(s.x1+s.x2)/2,ay=(ts.includes('A')?upY(s.r):dnY(s.r))-14;
+      const px=w.sx??Math.max(0,Math.min(1180,ax-105)),py=w.sy??Math.max(0,ay-82);
+      const ld=el('line',{'data-w':w.id,x1:ax,y1:ay,x2:px+105,y2:py+62,stroke:c,'stroke-width':1.5,'stroke-dasharray':'4 4'},gL);
+      const g=sticker(gK,w,px,py,1);
+      drag(svg,g,()=>({x:w.sx??px,y:w.sy??py}),(x,y)=>{w.sx=x;w.sy=y;ld.setAttribute('x2',x+105);ld.setAttribute('y2',y+62);},()=>workModal(w));}
+  });
+  VEH.forEach(n=>{
+    const v=V(n);if(v.cpl)return;let x,y;
+    let a;[x,y,a]=schPos(n,v);
+    const pt=drawTrailers(gV,n,x,y,0.85,a);
+    const g=vIcon(gV,n,v,x,y,0.85,a);
+    if(v.st==='shed')drag(svg,g,()=>({x,y}),(nx,ny)=>{const q=snapDep(nx,ny);
+      S.veh[n]=Object.assign(V(n),{st:'shed',mx:q.x,my:q.y});g.setAttribute('transform',vTf(q.x,q.y,.85,q.a));pt(q.x,q.y,q.a);return true;},()=>{},true);
+  });
+  drawTexts(gK);
+  if(EDIT.on)drawEditOverlay(gK);
+  S.memos.forEach(m=>{
+    const t=String(m.text||''),nl=t.indexOf('\n');const head=nl>0?t.slice(0,nl):'메모',body=nl>0?t.slice(nl+1):t;
+    const g=stickerBox(gK,m.x,m.y,1,'#b08d2a',head,body);
+    drag(svg,g,()=>({x:m.x,y:m.y}),(x,y)=>{m.x=x;m.y=y;},()=>memoModal(m));
+  });
+}
+// 단락장치: {note, t:'A'|'B', d(해당 선로 거리)} · 작업구간·선로와 무관하게 어디든 이동
+function shortsOf(w){if(w.lvl!=='B'||!w.shorts||!w.shorts.length)return [];const n=w.shorts.length,a=w.d1+8,b=w.d2-8,t0=tracksOf(w)[0];
+  return w.shorts.map((o,i)=>{if(o.d!=null&&o.t)return {t:o.t,d:o.d};const dB=o.d!=null?o.d:(n===1?(a+b)/2:a+(b-a)*i/(n-1));return {t:t0,d:toT(dB,t0)};});}
+function shortPos(w,i,t,d){const o=w.shorts[i];o.t=t;o.d=d;}
+const GRN='#2ecc71';
+function groundShape(p,i,down){const sgn=down?-1:1;const g=el('g',down?{transform:'scale(1,-1)'}:{},p);
+  el('line',{x1:0,y1:0,x2:0,y2:-12,stroke:GRN,'stroke-width':2.6},g);
+  [[-9,-12],[-6,-16],[-3,-20]].forEach(([w,y])=>el('line',{x1:w,y1:y,x2:-w,y2:y,stroke:GRN,'stroke-width':2.6},g));
+  el('circle',{cx:0,cy:-31*sgn,r:8,fill:GRN,stroke:'#0b3d22','stroke-width':1.2},p);
+  tx(p,0,-31*sgn+3.5,String(i+1),null,{'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#05220f'});
+}
+function nearSchTrk(q){let best=null;ROWS.forEach((R,r)=>['A','B'].forEach(t=>{const d=Math.abs(q.y-(t==='A'?upY(r):dnY(r)));if(!best||d<best.d)best={d,r,t};}));return best;}
+function groundSch(p,w,i,r,t,x){
+  const y=t==='A'?upY(r)-4:dnY(r)+4;
+  const g=el('g',{transform:`translate(${x},${y})`,class:'gnd','data-w':w.id},p);groundShape(g,i,t==='B');
+  g.style.cursor='move';
+  dragV(svg,g,e=>{const q=svgPt(svg,e);const nb=nearSchTrk(q);const nx=Math.max(X0,Math.min(X1,q.x));const ny=nb.t==='A'?upY(nb.r)-4:dnY(nb.r)+4;
+    g.setAttribute('transform',`translate(${nx},${ny})`);return {t:nb.t,d:sch2d(nb.r,nx,nb.t)};},v=>shortPos(w,i,v.t,v.d));
+}
+function handleSch(p,w,r,t,x,y,h,key,c){
+  const g=el('g',{transform:`translate(${x},0)`,class:'hdl'},p);
+  el('rect',{x:-5,y,width:10,height:h,rx:3,fill:'#f2f6f3',stroke:c,'stroke-width':2},g);
+  el('line',{x1:-1.5,y1:y+h/2-6,x2:-1.5,y2:y+h/2+6,stroke:'#555','stroke-width':1},g);el('line',{x1:1.5,y1:y+h/2-6,x2:1.5,y2:y+h/2+6,stroke:'#555','stroke-width':1},g);
+  dragH(svg,g,e=>{const p=svgPt(svg,e);const nx=Math.max(X0,Math.min(X1,p.x));g.setAttribute('transform',`translate(${nx},0)`);return toB(sch2d(r,nx,t),t);},w,key);
+}
+function dragV(sv,g,calc,commit){
+  g.style.cursor='ew-resize';g.style.touchAction='none';
+  g.addEventListener('click',e=>e.stopPropagation());
+  g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();g.setPointerCapture(e.pointerId);let val=null;
+    const mv=ev=>{ev.stopPropagation();val=calc(ev);};
+    const up=ev=>{ev.stopPropagation();g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);if(val!=null){commit(val);save();render();}};
+    g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);});
+}
+function dragH(sv,g,calc,w,key){
+  g.style.cursor='ew-resize';g.style.touchAction='none';
+  g.addEventListener('click',e=>e.stopPropagation());
+  g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();g.setPointerCapture(e.pointerId);let val=null;
+    const mv=ev=>{ev.stopPropagation();val=calc(ev);};
+    const up=ev=>{ev.stopPropagation();g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);
+      if(val!=null){if(key==='d1')w.d1=Math.min(val,w.d2-15);else w.d2=Math.max(val,w.d1+15);w.custom=true;save();render();}};
+    g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);});
+}
+
+// ===== 렌더: 실제 선로도 =====
+const HOME=[-175,0,1450,859];
+if(S.vbv!==2){S.vb=null;S.vbv=2;}
+if(S.depv===2&&S.icv!==1){VEH.forEach(n=>{const v=S.veh[n];if(v&&v.st==='shed'){delete v.mx;delete v.my;delete v.qx;delete v.qy;}});S.icv=1;save();}
+if(S.depv!==2){VEH.forEach(n=>{const v=S.veh[n];if(v&&v.st==='shed'){delete v.mx;delete v.my;}});S.depv=2;save();}
+const FIXED=true;
+let VB=FIXED?HOME.slice():(S.vb&&S.vb.length===4&&S.vb.every(Number.isFinite)&&S.vb[2]>=60&&S.vb[2]<=2000&&S.vb[0]>-1200&&S.vb[0]<1300&&S.vb[1]>-800&&S.vb[1]<800)?S.vb.slice():HOME.slice();
+const K=()=>VB[2]/1300;// 기준 배율
+let gMap;
+const PJ=GEO.proj;function LL(lon,lat){return [(lon-PJ.lon0)*PJ.kx*PJ.s+PJ.mx,(PJ.lat1-lat)*PJ.ky*PJ.s+PJ.my];}
+// 검수고 선로 (OSM 실제 위치): 위(북)부터 M5, M1, M2, M3
+const SHED_MAP=[[[127.1609944,37.2430005],[127.1616813,37.2430332]],[[127.1610245,37.2429304],[127.1617047,37.2429657]],[[127.1610948,37.2428604],[127.1616831,37.2428944]],[[127.1605478,37.2426921],[127.1617009,37.2428061]]].map(l=>l.map(q=>LL(q[0],q[1])));
+function shedMap(p,k){
+  SHED_MAP.forEach((l,i)=>{el('polyline',{points:l.map(q=>q.join(',')).join(' '),fill:'none',stroke:'#8c96a0','stroke-width':5,'vector-effect':'non-scaling-stroke'},p);});
+}
+function drawMapBase(p,k,withLabels){
+  el('rect',{x:GS.x1,y:GS.y1,width:GS.x2-GS.x1,height:GS.y2-GS.y1,fill:'rgba(120,140,160,.08)',stroke:'#c9d3dc','stroke-width':0.8*k,'stroke-dasharray':`${2*k} ${2*k}`},p);
+  GEO.yard.forEach(w=>el('polyline',{points:w.map(q=>q.join(',')).join(' '),fill:'none',stroke:'#6b7680','stroke-width':2.4,'vector-effect':'non-scaling-stroke'},p));
+  shedMap(p,k);
+  ['A','B'].forEach(t=>{const P=trkPts(t);el('polyline',{class:'mtrk',points:P.map(q=>(q[0]+q[2]*OFF).toFixed(2)+','+(q[1]+q[3]*OFF).toFixed(2)).join(' '),'vector-effect':'non-scaling-stroke'},p);});
+  if(withLabels){tx(p,GD.x1,GD.y1-4*k,'차량기지',null,{style:`font-size:${12*k}px;fill:#a9c0b4`});tx(p,GS.x1,GS.y1-3*k,'검수고',null,{style:`font-size:${11*k}px;fill:#a9c0b4;font-weight:700`});}
+}
+let LPC=null;
+function placeLabels(k){
+  const key=VB.join(',')+'|'+(S.inset?1:0);if(LPC&&LPC.key===key)return LPC.v;
+  // 선로 점(상하선 모두)을 촘촘히
+  const P=[];['A','B'].forEach(t=>{const T=trkPts(t);for(let i=0;i<T.length-1;i++){const a=T[i],b=T[i+1];const ax=a[0]+a[2]*OFF,ay=a[1]+a[3]*OFF,bx=b[0]+b[2]*OFF,by=b[1]+b[3]*OFF;
+    const n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/(3*k)));for(let j=0;j<n;j++)P.push([ax+(bx-ax)*j/n,ay+(by-ay)*j/n]);}});
+  // 확대 창 영역(지도 좌표)
+  let IB=null;const ie=document.getElementById('inset');
+  if(ie&&ie.style.display!=='none'){const r=ie.getBoundingClientRect(),M=svg2.getScreenCTM().inverse(),p1=new DOMPoint(r.left,r.top).matrixTransform(M),p2=new DOMPoint(r.right,r.bottom).matrixTransform(M);IB=[p1.x,p1.y,p2.x,p2.y];}
+  const placed=[],out=[],mg=7*k,h=20*k;
+  const hitT=(x1,y1,x2,y2)=>P.some(q=>q[0]>x1-mg&&q[0]<x2+mg&&q[1]>y1-mg&&q[1]<y2+mg);
+  const hitB=(x1,y1,x2,y2)=>placed.some(b=>x1<b[2]+4*k&&x2>b[0]-4*k&&y1<b[3]+4*k&&y2>b[1]-4*k)||GEO.st.some(t=>t.x>x1-6*k&&t.x<x2+6*k&&t.y>y1-6*k&&t.y<y2+6*k);
+  GEO.st.forEach((s,i)=>{
+    const nm=ST[i][0]+'역('+ST[i][1]+')',w=(nm.length*9.5+14)*k;
+    const a0=Math.atan2(s.ly??-30,s.lx??0);let best=null;
+    for(const dist of [34,46,60,76,94,115])for(let j=0;j<24;j++){
+      const an=a0+(j%2?1:-1)*Math.ceil(j/2)*Math.PI/12,cx=s.x+Math.cos(an)*dist*k,cy=s.y+Math.sin(an)*dist*k;
+      const x1=cx-w/2,y1=cy-h/2,x2=cx+w/2,y2=cy+h/2;
+      if(x1<VB[0]+4*k||x2>VB[0]+VB[2]-4*k||y1<VB[1]+4*k||y2>VB[1]+VB[3]-4*k)continue;
+      if(IB&&x1<IB[2]&&x2>IB[0]&&y1<IB[3]&&y2>IB[1])continue;
+      if(hitT(x1,y1,x2,y2)||hitB(x1,y1,x2,y2))continue;
+      const c=dist+Math.ceil(j/2)*6;if(!best||c<best.c)best={c,cx,cy,b:[x1,y1,x2,y2]};}
+    if(!best){const cx=s.x+(s.lx??0),cy=s.y+(s.ly??-30);best={cx,cy,b:[cx-w/2,cy-h/2,cx+w/2,cy+h/2]};}
+    placed.push(best.b);out.push([best.cx,best.cy]);});
+  LPC={key,v:out};return out;}
+function renderMap(){
+  svg2.setAttribute('viewBox',VB.join(' '));
+  if(gMap)gMap.remove();
+  gMap=el('g',{},svg2);const k=K();OFF=9.2*k;
+  const gT=el('g',{},gMap),gR=el('g',{},gMap),gS=el('g',{},gMap),gN=el('g',{},gMap),gH=el('g',{},gMap),gV=el('g',{},gMap),gL=el('g',{},gMap),gK=el('g',{},gMap);
+  for(let gx=-372;gx<=1400;gx+=124)el('line',{x1:gx,y1:-100,x2:gx,y2:1000,class:'grid','vector-effect':'non-scaling-stroke'},gT);
+  for(let gy=-104;gy<=1000;gy+=124)el('line',{x1:-400,y1:gy,x2:1400,y2:gy,class:'grid','vector-effect':'non-scaling-stroke'},gT);
+  drawMapBase(gT,k,k<0.35);
+  S.works.filter(w=>w.status!=='done'&&w.status!=='cancel'&&!w.sectBad).forEach(w=>{
+    const c=wc(w),pl=w.status==='planned',ts=tracksOf(w);let mid=null;
+    ts.forEach(t=>{const d1=toT(w.d1,t),d2=toT(w.d2,t);const pts=subLine(t,d1,d2).map(q=>q[0].toFixed(2)+','+q[1].toFixed(2)).join(' ');if(!mid)mid=ptAt(t,(d1+d2)/2);
+      el('polyline',{'data-w':w.id,points:pts,fill:'none',stroke:c,'stroke-width':5.4,'vector-effect':'non-scaling-stroke'},gR);
+      el('polyline',{'data-w':w.id,points:pts,fill:'none',stroke:c,'stroke-width':22,'stroke-opacity':pl?.22:.4,'vector-effect':'non-scaling-stroke','stroke-linecap':'butt','stroke-linejoin':'round'},gS);});
+    const t0=ts[0];
+    [['d1',w.d1],['d2',w.d2]].forEach(([key,dv])=>{const [hx,hy]=ptAt(t0,toT(dv,t0));
+      const g=el('g',{transform:`translate(${hx},${hy}) scale(${k})`,class:'hdl'},gH);
+      el('circle',{r:7,fill:'#f2f6f3',stroke:c,'stroke-width':2.5},g);
+      dragH(svg2,g,e=>{const p=svgPt(svg2,e);const nb=nearestTrk(p.x,p.y,t0);const [nx,ny]=ptAt(t0,nb.d);g.setAttribute('transform',`translate(${nx},${ny}) scale(${k})`);return toB(nb.d,t0);},w,key);});
+    shortsOf(w).forEach((sd,i)=>{const [gx,gy]=ptAt(sd.t,sd.d);const g=el('g',{transform:`translate(${gx},${gy}) scale(${k*0.8})`,class:'gnd','data-w':w.id},gH);groundShape(g,i,sd.t==='B');g.style.cursor='move';
+      dragV(svg2,g,e=>{const q=svgPt(svg2,e);const nb=nearestTrk(q.x,q.y);const [nx,ny]=ptAt(nb.t,nb.d);g.setAttribute('transform',`translate(${nx},${ny}) scale(${k*0.8})`);return {t:nb.t,d:nb.d};},v=>shortPos(w,i,v.t,v.d));});
+    if(w.note){const px=w.gx??(mid[0]>650?mid[0]-250*k:mid[0]+40*k),py=w.gy??(mid[1]-31*k);
+      const ld=el('line',{'data-w':w.id,x1:mid[0],y1:mid[1],x2:px+105*k,y2:py+62*k,stroke:c,'stroke-width':1.3,'stroke-dasharray':'4 4','vector-effect':'non-scaling-stroke'},gL);
+      const g=sticker(gK,w,px,py,k);
+      drag(svg2,g,()=>({x:w.gx??px,y:w.gy??py}),(x,y)=>{w.gx=x;w.gy=y;ld.setAttribute('x2',x+105*k);ld.setAttribute('y2',y+62*k);g.setAttribute('transform',`translate(${x},${y}) scale(${k})`);return true;},()=>workModal(w),false,true);}
+  });
+  const LP=placeLabels(k);
+  GEO.st.forEach((s,i)=>{
+    const [lx,ly]=LP[i];
+    el('line',{x1:s.x,y1:s.y,x2:lx,y2:ly,stroke:'#c9d3dc','stroke-opacity':.45,'stroke-width':1,'vector-effect':'non-scaling-stroke'},gN);
+    el('circle',{cx:s.x,cy:s.y,r:4*k,fill:'#e8eef3',stroke:'#0f1720','stroke-width':1.2*k},gN);
+    const g=el('g',{transform:`translate(${lx},${ly}) scale(${k})`},gN);
+    const nm=ST[i][0]+'역('+ST[i][1]+')',wd=nm.length*9.5+14;
+    el('rect',{x:-wd/2,y:-10,width:wd,height:20,rx:3,class:'mst'},g);
+    tx(g,0,4,nm,null,{'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#f2f6f3'});
+  });
+  drawVehMap(svg2,gV,Math.min(k*1.4,0.84));
+  renderInset();
+  // 확대 창과 기지 위치를 잇는 돋보기 연결선
+  try{if(S.inset&&S.view==='map'){const ib=document.getElementById('inset').getBoundingClientRect();const M=svg2.getScreenCTM().inverse();
+    const P=(x,y)=>{const p=svg2.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(M);};
+    const MK={x1:508,y1:621,x2:580,y2:653};const CT0=svg2.getScreenCTM(),scY=y=>CT0.d*y+CT0.f,cl=y=>Math.max(ib.top+20,Math.min(ib.bottom-20,y));
+    const tr=P(ib.right-2,ib.top+8),br=P(ib.right-2,ib.bottom-8),gL=el('g',{},gMap);
+    el('rect',{x:MK.x1,y:MK.y1,width:MK.x2-MK.x1,height:MK.y2-MK.y1,rx:2*K(),fill:'rgba(255,213,74,.12)',stroke:'#ffd54a','stroke-width':2,'vector-effect':'non-scaling-stroke'},gL);
+    // 확대 창이 본선을 가리면 반투명 처리
+    const CT=svg2.getScreenCTM();let hit=false;for(const t of ['A','B'])for(const q of trkPts(t)){const sx=CT.a*q[0]+CT.c*q[1]+CT.e,sy=CT.b*q[0]+CT.d*q[1]+CT.f;if(sx>ib.left&&sx<ib.right&&sy>ib.top&&sy<ib.bottom){hit=true;break;}}
+    document.getElementById('inset').classList.toggle('ghost',hit);}}catch(e){}
+}
+function drawVehMap(sv,p,kk){
+  VEH.forEach(n=>{
+    const v=V(n);if(v.cpl)return;let x,y;
+    let a=0;const DL=[...SHED_MAP,...GEO.yard];
+    if(v.st==='line'){[x,y]=ptAt(v.t,v.d);a=trkAng(v.t,v.d);}
+    else if(v.st==='yard'){const [px,py]=v.mx!=null?dep2map(v.mx,v.my):[v.gx,v.gy];const q=nearPoly(DL,px,py);x=q.x;y=q.y;a=q.a;}
+    else{const l=SHED_MAP[VSLOT[n]];const q=nearPoly(DL,v.qx??(l[0][0]*(1-VMF[n])+l[1][0]*VMF[n]),v.qy??(l[0][1]*(1-VMF[n])+l[1][1]*VMF[n]));x=q.x;y=q.y;a=q.a;}
+    if(v.st==='shed'&&sv===svg2&&S.inset)return;
+    const pt=drawTrailers(p,n,x,y,kk,a);
+    const g=vIcon(p,n,v,x,y,kk,a);
+    if(v.st==='shed')drag(sv,g,()=>({x,y}),(nx,ny)=>{const q=nearPoly(DL,nx,ny);
+      S.veh[n]=Object.assign(V(n),{st:'shed',qx:q.x,qy:q.y});g.setAttribute('transform',vTf(q.x,q.y,kk,q.a));pt(q.x,q.y,q.a);return true;},()=>{},true,true);
+  });
+}
+// 기지 확대 창: 노선도의 차량기지 배선을 그대로 확대 (차량 위치 공유)
+const IVB=[250,515,870,300],ISC=1.3,ICUT=1120;
+let gIn;
+function renderInset(){
+  const box=document.getElementById('inset');box.style.display=(S.view==='map')?'':'none';
+  document.getElementById('insetBody').style.display=S.inset?'':'none';
+  document.getElementById('insetTog').textContent=S.inset?'접기':'펴기';
+  svg3.setAttribute('viewBox',IVB.join(' '));
+  if(gIn)gIn.remove();gIn=el('g',{},svg3);
+  drawDepot(gIn,ISC);
+  // 차량 (노선도와 같은 위치)
+  VEH.forEach(n=>{const v=V(n);if(v.st==='line'||v.cpl)return;
+    let [x,y,a,sh,pi]=schPos(n,v);if(sh)[x,y]=shT(x,y,ISC);
+    if((pi===0||pi===1)&&(x>ICUT-30||y<(pi?788:758)-4)){x=ICUT-26;y=(pi?788:758)-18;a=-20;}
+    const pt=drawTrailers(gIn,n,x,y,1.15,a);
+    const gv=vIcon(gIn,n,v,x,y,1.15,a);
+    if(v.st==='shed')drag(svg3,gv,()=>({x,y}),(nx,ny)=>{
+      // 확대된 검수고 영역 안이면 원래 좌표로 되돌려 스냅
+      const [ux,uy]=shTi(nx,ny,ISC);let q=snapDep(nx,ny);const q2=snapDep(ux,uy);
+      if(q2.shed&&Math.hypot(...shT(q2.x,q2.y,ISC).map((c,i)=>c-[nx,ny][i]))<Math.hypot(q.x-nx,q.y-ny))q=q2;
+      S.veh[n]=Object.assign(V(n),{st:'shed',mx:q.x,my:q.y});const [dx,dy]=q.shed?shT(q.x,q.y,ISC):[q.x,q.y];gv.setAttribute('transform',vTf(dx,dy,1.15,q.a));pt(dx,dy,q.a);return true;},()=>{},true);
+  });
+}
+document.getElementById('insetTog').onclick=()=>{S.inset=!S.inset;save();renderMap();};
+
+// ===== 확대·이동 =====
+const ptrs=new Map();let panMoved=false,pinch0=null;
+function cliToVB(cx,cy){const r=svg2.getBoundingClientRect();const s=Math.max(VB[2]/r.width,VB[3]/r.height);const ox=(r.width*s-VB[2])/2,oy=(r.height*s-VB[3])/2;return [VB[0]+(cx-r.left)*s-ox,VB[1]+(cy-r.top)*s-oy,s];}
+function zoomAt(cx,cy,f){const [x,y]=cliToVB(cx,cy);const nw=Math.max(60,Math.min(2000,VB[2]*f)),nh=nw*HOME[3]/HOME[2];VB=[x-(x-VB[0])*nw/VB[2],y-(y-VB[1])*nh/VB[3],nw,nh];S.vb=VB;renderMap();}
+svg2.addEventListener('wheel',e=>{if(FIXED)return;e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY>0?1.2:1/1.2);},{passive:false});
+svg2.addEventListener('pointerdown',e=>{if(FIXED){panMoved=false;return;}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});panMoved=false;
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0={d:Math.hypot(a.x-b.x,a.y-b.y),w:VB[2]};}});
+svg2.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const pr=ptrs.get(e.pointerId);
+  if(ptrs.size===2&&pinch0){ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const [a,b]=[...ptrs.values()];const dd=Math.hypot(a.x-b.x,a.y-b.y);
+    zoomAt((a.x+b.x)/2,(a.y+b.y)/2,(pinch0.d/dd)*pinch0.w/VB[2]);panMoved=true;return;}
+  const dx=e.clientX-pr.x,dy=e.clientY-pr.y;if(Math.abs(dx)+Math.abs(dy)>3)panMoved=true;
+  if(panMoved){const s=cliToVB(0,0)[2];VB[0]-=dx*s;VB[1]-=dy*s;svg2.setAttribute('viewBox',VB.join(' '));}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});});
+function endPtr(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;if(ptrs.size===0&&panMoved){S.vb=VB;save();}}
+svg2.addEventListener('pointerup',endPtr);svg2.addEventListener('pointercancel',endPtr);
+
+// ===== 드래그 =====
+function svgPt(sv,e){const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse());}
+function drag(sv,g,get,set,onClick,after,noRound){
+  g.style.cursor='grab';g.style.touchAction='none';
+  g.addEventListener('click',e=>e.stopPropagation());
+  g.addEventListener('pointerdown',e=>{
+    e.stopPropagation();e.preventDefault();
+    const st=svgPt(sv,e),o=get();let moved=false;
+    g.setPointerCapture(e.pointerId);
+    const mv=ev=>{ev.stopPropagation();const p=svgPt(sv,ev),dx=p.x-st.x,dy=p.y-st.y;
+      if(Math.hypot(dx,dy)>(sv===svg?4:3*(sv===svg2?K():IVB[2]/600)))moved=true;
+      if(moved){const x=noRound?o.x+dx:Math.round(o.x+dx),y=noRound?o.y+dy:Math.round(o.y+dy);if(!set(x,y))g.setAttribute('transform',`translate(${x},${y})`);}};
+    const up=ev=>{ev.stopPropagation();g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);
+      if(moved){save();if(after)render();}else onClick();};
+    g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);
+  });
+}
+
+// ===== 위치 지정 (시험) =====
+function placeVeh(o){const tv=testVeh;if(o.st==='line')Object.assign(o,{mx:null,my:null});S.veh[tv.n]=Object.assign(V(tv.n),o,{manual:tv.manual,reason:tv.reason,time:Date.now()});testVeh=null;save();render();}
+svg.addEventListener('click',e=>{
+  if(EDIT.on){editClick(e);return;}
+  if(!testVeh)return;
+  const p=svgPt(svg,e);let best=null;
+  ROWS.forEach((R,r)=>['A','B'].forEach(t=>{const d=Math.abs(p.y-(t==='A'?upY(r):dnY(r)));if(!best||d<best.d)best={d,r,t};}));
+  if(best.d<=30&&p.y<DEP.y1-10){placeVeh({st:'line',t:best.t,d:sch2d(best.r,Math.max(X0,Math.min(X1,p.x)),best.t)});}
+  else if(inR(DEP,p.x,p.y)){const q=snapDep(p.x,p.y);placeVeh({st:'yard',mx:q.x,my:q.y,gx:null,gy:null});}
+});
+function mapClick(sv,e,tol){
+  if(!testVeh)return;
+  const p=svgPt(sv,e);const nb=nearestTrk(p.x,p.y);
+  if(nb&&nb.dd<=tol){placeVeh({st:'line',t:nb.t,d:nb.d});return;}
+  if(p.x>=GD.x1&&p.x<=GD.x2&&p.y>=GD.y1&&p.y<=GD.y2){const [sx,sy]=map2dep(p.x,p.y);const q=snapDep(sx,sy);placeVeh({st:'yard',mx:q.x,my:q.y,gx:null,gy:null});}
+}
+svg2.addEventListener('click',e=>{if(!panMoved)mapClick(svg2,e,14*K());});
+svg3.addEventListener('click',e=>{if(!testVeh)return;const p=svgPt(svg3,e);const [ux,uy]=shTi(p.x,p.y,ISC);let q=snapDep(p.x,p.y);const q2=snapDep(ux,uy);
+  if(q2.shed&&Math.hypot(shT(q2.x,q2.y,ISC)[0]-p.x,shT(q2.x,q2.y,ISC)[1]-p.y)<Math.hypot(q.x-p.x,q.y-p.y))q=q2;placeVeh({st:'yard',mx:q.x,my:q.y,gx:null,gy:null});});
+
+// ===== 오른쪽 패널 =====
+function secText(w){const a=Math.min(w.from,w.to),b=Math.max(w.from,w.to);const f=w.from<=w.to?[w.incA,w.incB]:[w.incB,w.incA];
+  const nm=i=>ST[i][0]+'역';const inc=x=>x!==false?'포함':'제외';
+  return (a===b?nm(a):`${nm(a)}(${inc(f[0])})~${nm(b)}(${inc(f[1])})`)+' · '+LINES[w.line]+(w.custom?' · 수동조정':'')+` · ${((w.d2-w.d1)/1000).toFixed(2)}km`;}
+function today(){const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+// 시각 입력 정리: 2230→22:30, 905→09:05, 9→09:00 / 잘못된 값은 null
+function normT(t){t=String(t||'').trim();if(!t)return '';let h,m;const a=t.match(/^(\d{1,2})\s*[:.시]\s*(\d{1,2})?\s*분?$/);
+  if(a){h=+a[1];m=+(a[2]||0);}else if(/^\d{1,4}$/.test(t)){if(t.length<=2){h=+t;m=0;}else{h=+t.slice(0,t.length-2);m=+t.slice(-2);}}else return null;
+  if(h>23||m>59)return null;return p2(h)+':'+p2(m);}
+function endTime(w){if(!w.t2)return null;const d=w.edate||w.date||today();const [h,m]=w.t2.split(':').map(Number);const e=new Date(d+'T00:00:00');e.setHours(h,m,0,0);if(w.edate)return e.getTime();
+  if(w.t1&&w.t2<w.t1)e.setDate(e.getDate()+1);return e.getTime();}
+function warnOf(w){if(w.status==='done'||w.status==='cancel')return '';const e=endTime(w);if(e==null)return '';const now=Date.now();if(now>=e)return 'over';if(now>=e-30*60000)return 'soon';return '';}
+function elapsed(w){if(w.status!=='active'||!w.startedAt)return '';const m=Math.floor((Date.now()-w.startedAt)/60000);return ` · 경과 ${Math.floor(m/60)}:${p2(m%60)}`;}
+function timeText(w){const md=d=>d?d.slice(5).replace('-','/'):'';if(w.edate&&w.edate!==w.date)return `${md(w.date)} ${w.t1||''} ~ ${md(w.edate)} ${w.t2||''}`+elapsed(w);const a=[];if(w.date)a.push(md(w.date));if(w.t1||w.t2)a.push((w.t1||'')+'~'+(w.t2||''));return a.join(' ')+elapsed(w);}
+function renderPanel(){
+  const tab=S.tab||'all',fd=S.fdate||'';
+  document.querySelectorAll('#wtabs [data-tab]').forEach(b=>b.classList.toggle('sel',b.dataset.tab===tab));
+  const fdel=document.getElementById('fdate');if(fdel&&fdel.value!==fd)fdel.value=fd;
+  const act=S.works.filter(w=>w.status!=='done'&&w.status!=='cancel'&&(tab==='all'||w.status===tab)&&(!fd||w.date===fd)).sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1)||String(a.t1||'').localeCompare(String(b.t1||'')));
+  const done=S.works.filter(w=>w.status==='done');
+  document.getElementById('works').innerHTML=act.length?act.map(w=>`
+    <div class="wk ${w.status}" data-f="${w.id}" style="border-color:${wc(w)}">
+      <div class="sect">${w.sectBad?'<span class="bad">⚠ 구간 판단불가 — 수정에서 직접 지정</span><br>':''}${esc(w.sect||secText(w))}</div>
+      <div class="tt">${w.note?PIN_HTML:''}${w.emerg?'<span class="emg">비상점유</span> ':''}<span class="stc ${w.status}">${w.status==='active'?'작업중':'예정'}</span> ${esc(w.opno)} ${esc(w.name)}</div>
+      ${w.sys?`<div class="meta">관련시스템: ${esc(w.sys)}</div>`:''}
+      ${w.crew?`<div class="meta">작업인원: ${esc(w.crew)}</div>`:''}
+      ${w.spreq?`<div class="meta">특별요구: ${esc(w.spreq)}</div>`:''}
+      <div class="meta">차량필요: ${esc(vehTxt(w))} · 선로보호(MRR): ${w.mrr?'필요':'불필요'}</div>
+      <div class="meta"><span style="color:${wc(w)}">■</span> 단전: ${esc(LVL[w.lvl||'']||'미지정')}${w.small?' · 3인 이하 소규모':''} · ${TYPES[w.type].n}</div>
+      ${w.lvl==='B'?`<div class="meta"><span class="lv">단락장치 ${(w.shorts||[]).length}개</span>${(w.shorts||[]).map((o,i)=>' '+CIRC[i]+' '+esc(o.note||'위치 미기재')).join(' ')}</div>`:''}
+      ${timeText(w)?`<div class="meta tm">🕒 ${esc(timeText(w))}</div>`:''}
+      ${(w.wlead||w.ac)?`<div class="meta">작업책임자 ${esc(w.wlead||'-')} · 지역책임자 ${esc(w.ac||'-')}${w.dept?' · '+esc(w.dept):''}</div>`:''}
+      ${w.note?`<div class="meta" style="color:#f1e3a0">인수인계: ${esc(w.note)}</div>`:''}
+      ${warnOf(w)?`<div class="warnline">⚠ ${warnOf(w)==='over'?'종료 시간 초과 — 완료 처리 필요':'종료 30분 전 — 미완료'}${w.ack?' (확인함)':''}</div>`:''}
+      <div class="btns">${warnOf(w)&&!w.ack?`<button class="ackb" data-a="ack" data-id="${w.id}">경보 확인</button>`:''}<button data-a="tog" data-id="${w.id}">${w.status==='active'?'예정으로':'작업 시작'}</button><button data-a="done" data-id="${w.id}">완료</button><button data-a="edit" data-id="${w.id}">수정</button><button class="cxb" data-a="cancel" data-id="${w.id}">취소</button></div>
+    </div>`).join(''):'<div class="meta">등록된 작업이 없습니다.</div>';
+  const cx=S.works.filter(w=>w.status==='cancel');
+  document.getElementById('cancelList').innerHTML=cx.length?cx.map(w=>`
+    <div class="wk done" style="border-color:#6b7480">
+      <div class="r1"><b>OP ${esc(w.opno)}</b> ${esc(w.name)}</div>
+      <div class="meta">${esc(secText(w))}${timeText(w)?' · '+esc(timeText(w)):''}</div>
+      <div class="meta" style="color:#ff9b93">취소 ${w.cancelAt?esc(dayOf(w.cancelAt).slice(5).replace('-','/'))+' '+hm(w.cancelAt).slice(0,5):''}${w.cancelWhy?' · 사유: '+esc(w.cancelWhy):''}</div>
+      <div class="btns"><button data-a="revive" data-id="${w.id}">되살리기</button><button data-a="edit" data-id="${w.id}">수정·삭제</button></div>
+    </div>`).join(''):'<div class="meta">없음</div>';
+  document.getElementById('cancelWrap').querySelector('summary').textContent='취소 작업'+(cx.length?' ('+cx.length+')':'');
+  document.getElementById('doneList').innerHTML=done.length?done.map(w=>`
+    <div class="wk done" style="border-color:${wc(w)}">
+      <div class="r1"><b>OP ${esc(w.opno)}</b> ${esc(w.name)}</div>
+      <div class="meta">${esc(secText(w))}</div>
+      <div class="btns"><button data-a="undo" data-id="${w.id}">복원</button><button data-a="edit" data-id="${w.id}">수정·삭제</button></div>
+    </div>`).join(''):'<div class="meta">없음</div>';
+  document.getElementById('vehBar').innerHTML='<b style="font-size:13px">유지보수 차량</b>'+VEH.map(n=>{const v=V(n),on=v.st!=='shed';const sel=testVeh&&testVeh.n===n;
+    if(v.cpl)return `<div class="vchip" data-veh="${n}"><span><span class="dot" style="background:${n==='ERT'?'#d9342b':'#f2c94c'}"></span><b>${n}</b></span><span class="meta">🔗 ${esc(v.cpl)}에 결합</span><button data-a="uncpl" data-id="${n}">결합 해제</button></div>`;
+    const tl=cplOf(n);return `
+    <div class="vchip" data-veh="${n}"><span><span class="dot ${vClass(v)}" style="background:${vColor(v)}"></span><b>${n}</b>${tl.length?' <span class="meta">+ '+tl.join(' + ')+'</span>':''}</span>
+      <span class="meta">${on?(v.manual?`<b style="color:#f28c28">수동·${esc(v.reason||'')}</b> · `:'<b style="color:#f2c94c">GPS</b> · ')+esc(locText(v))+' · '+hm(v.time):'검수고 대기'}</span>
+      <button class="${sel?'on':''}" data-a="pos" data-id="${n}">${sel?'위치 선택…':'위치 지정'}</button>${on?`<button data-a="home" data-id="${n}">검수고 복귀</button>`:''}</div>`;}).join('')+
+    '<span class="vnote">노랑: 검수고 안 · 노랑 깜빡임: 검수고 밖 GPS · 주황 빠른 깜빡임: 수동 지정</span>';
+  const bn=document.getElementById('banner');
+  if(testVeh){bn.style.display='block';bn.textContent=`${testVeh.n} ${testVeh.manual?'수동 지정('+testVeh.reason+')':'GPS 시험'}: 선로나 기지(검수고 밖)를 누르세요. [위치 선택…]을 다시 누르면 취소됩니다.`;}else bn.style.display='none';
+}
+function flash(id){
+  [svg,svg2].forEach(sv=>sv.querySelectorAll(`[data-w="${id}"]`).forEach(n=>{n.classList.remove('flash');requestAnimationFrame(()=>n.classList.add('flash'));setTimeout(()=>n.classList.remove('flash'),3700);}));
+  if(window.innerWidth<=980)document.getElementById('map').scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');
+  if(!b){const c=e.target.closest('[data-f]');if(c)flash(c.dataset.f);return;}
+  const a=b.dataset.a,id=b.dataset.id,w=S.works.find(x=>x.id===id);
+  if(a==='tog'){w.status=w.status==='active'?'planned':'active';if(w.status==='active')w.startedAt=Date.now();else delete w.startedAt;}
+  else if(a==='done'){w.status='done';w.doneAt=Date.now();}
+  else if(a==='undo'){w.status='planned';}
+  else if(a==='cancel'){cancelAsk(w);return;}
+  else if(a==='revive'){w.status='planned';delete w.cancelAt;delete w.cancelWhy;}
+  else if(a==='edit'){workModal(w);return;}
+  else if(a==='pos'){if(testVeh&&testVeh.n===id){testVeh=null;renderPanel();}else reasonModal(id);return;}
+  else if(a==='home'){S.veh[id]={st:'shed'};}
+  else if(a==='ack'){w.ack=true;}
+  else if(a==='uncpl'){uncouple(id);}
+  save();render();
+});
+
+// ===== 입력창 =====
+const ov=document.getElementById('ov');
+function closeM(){ov.classList.add('hidden');}
+ov.addEventListener('click',e=>{if(e.target===ov)closeM();});
+function opts(list,sel){return list.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(t)}</option>`).join('');}
+function reasonModal(n){
+  document.getElementById('mt').textContent=n+' 위치 지정';
+  document.getElementById('mb').innerHTML=`<div class="fld"><label>사유</label><select id="f_rs">${opts([...REASONS.map(r=>[r,'수동 · '+r]),['__gps','GPS 수신 시험 (노란색)']],REASONS[0])}</select></div>
+    <div class="note">확인을 누른 뒤 노선도, 실제 선로도 또는 기지 확대 창에서 선로나 기지(검수고 밖)를 누르세요.</div>`;
+  document.getElementById('mf').innerHTML=`<span></span><span><button id="m_cancel">취소</button> <button class="pri" id="m_ok">확인</button></span>`;
+  ov.classList.remove('hidden');
+  document.getElementById('m_cancel').onclick=closeM;
+  document.getElementById('m_ok').onclick=()=>{const r=document.getElementById('f_rs').value;testVeh={n,manual:r!=='__gps',reason:r==='__gps'?'':r};closeM();renderPanel();};
+}
+function workModal(w){
+  const isNew=!w;
+  w=w||{id:uid(),opno:'',dept:'',name:'',ac:'',vehs:[],type:'walk',from:0,to:1,line:'up',status:'planned',incA:true,incB:true,note:'',lvl:'',shorts:[]};
+  let SH=(w.shorts||[]).map(o=>Object.assign({},o));
+  const stOpts=ST.map((s,i)=>[i,s[0]]),VS=vehsOf(w);
+  document.getElementById('mt').textContent=isNew?'작업 추가':'작업 수정';
+  document.getElementById('mb').innerHTML=`
+    <div class="fld"><label>작업구간 (Maximo 원문)</label><input id="f_sect" value="${esc(w.sect||'')}" placeholder="예: 지석역 ~ 어정역 A/B트랙"><button type="button" id="f_parse" style="margin-top:4px">구간 다시 읽기</button></div>
+    ${w.sectBad?'<div class="note bad">⚠ 작업구간을 자동으로 판단하지 못했습니다. 아래 시작역·종료역·선로를 직접 정하고 저장하면 노선도에 표시됩니다.</div>':''}
+    <div class="two"><div class="fld"><label>시작역</label><select id="f_from">${opts(stOpts,w.from)}</select><label class="chk"><input type="checkbox" id="f_ia" ${w.incA!==false?'checked':''}> 승강장 포함</label></div>
+    <div class="fld"><label>종료역</label><select id="f_to">${opts(stOpts,w.to)}</select><label class="chk"><input type="checkbox" id="f_ib" ${w.incB!==false?'checked':''}> 승강장 포함</label></div></div>
+    <div class="fld"><label>선로 (A/B 트랙)</label><select id="f_line">${opts(Object.entries(LINES),w.line)}</select></div>
+    <div class="two"><div class="fld"><label>OP NO</label><input id="f_op" value="${esc(w.opno)}"></div>
+    <div class="fld"><label>부서</label><input id="f_dept" value="${esc(w.dept||'')}"></div></div>
+    <div class="fld"><label>작업내용</label><input id="f_nm" value="${esc(w.name)}"></div>
+    <div class="fld"><label>관련시스템</label><input id="f_sys" value="${esc(w.sys||'')}"></div>
+    <div class="fld"><label>작업인원</label><input id="f_crew" value="${esc(w.crew||'')}" placeholder="예: 이균성, 이순정 등 (2) 명"></div>
+    <div class="fld"><label>특별요구사항</label><input id="f_spreq" value="${esc(w.spreq||'')}"></div>
+    <div class="fld"><label>차량필요여부</label><div class="chkrow">${NEEDV.map(v=>`<label class="chk"><input type="checkbox" class="f_vh" value="${v}" ${VS.includes(v)?'checked':''}> ${VKO[v]}</label>`).join('')}
+      <select id="f_ato" style="width:auto">${opts([['','모드 없음'],['ATO','ATO'],['수동 모드','수동 모드']],w.ato||'')}</select></div></div>
+    <div class="two"><div class="fld"><label>선로보호필요여부</label><label class="chk"><input type="checkbox" id="f_mrr" ${w.mrr?'checked':''}> 수동진로예약(MRR) 선로 보호</label></div>
+    <div class="fld"><label>단전필요여부</label><select id="f_lvl">${opts(Object.entries(LVL),w.lvl||'')}</select><label class="chk"><input type="checkbox" id="f_small" ${w.small?'checked':''}> 3인 이하 소규모 작업</label></div></div>
+    <div class="fld" id="f_shw" style="display:none"><label>단락장치 (최대 4개)</label><div id="f_sh"></div><button type="button" id="f_shadd">+ 단락장치 추가</button></div>
+    <div class="two"><div class="fld"><label>작업 종류</label><select id="f_type">${opts(Object.entries(TYPES).map(([k,v])=>[k,v.n]),w.type)}</select></div>
+    <div class="fld"><label>상태</label><select id="f_st" class="sm">${opts([['planned','예정'],['active','작업중'],['done','완료']],w.status)}</select></div></div>
+    <div class="two"><div class="fld"><label>시작일자 · 시작시간</label><div style="display:flex;gap:4px"><input type="date" id="f_date" value="${esc(w.date||today())}"><input type="text" class="tin" id="f_t1" inputmode="numeric" maxlength="5" placeholder="HH:MM" value="${esc(w.t1||'')}"></div></div>
+    <div class="fld"><label>종료일자 · 종료시간</label><div style="display:flex;gap:4px"><input type="date" id="f_edate" value="${esc(w.edate||w.date||today())}"><input type="text" class="tin" id="f_t2" inputmode="numeric" maxlength="5" placeholder="HH:MM" value="${esc(w.t2||'')}"></div></div></div>
+    <div class="fld"><label class="chk"><input type="checkbox" id="f_emerg" ${w.emerg?'checked':''}> 비상 점유 허가</label></div>
+    <div class="two"><div class="fld"><label>작업책임자</label><input id="f_wlead" value="${esc(w.wlead||'')}"></div>
+    <div class="fld"><label>지역책임자</label><input id="f_ac" value="${esc(w.ac||'')}"></div></div>
+    <div class="fld"><label>인수인계 메모 (적으면 노선도에 스티커로 표시, 지우면 사라짐)</label><textarea id="f_note" rows="2">${esc(w.note||'')}</textarea></div>
+    ${w.custom?'<div class="note">구간이 손잡이로 수동 조정되어 있습니다. 역이나 승강장 포함을 바꾸면 기본 범위로 다시 계산됩니다.</div>':''}`;
+  document.getElementById('f_parse').onclick=()=>{const p=parseSect(document.getElementById('f_sect').value);
+    if(p.ok){document.getElementById('f_from').value=p.from;document.getElementById('f_to').value=p.to;document.getElementById('f_line').value=p.line;}
+    else alert('작업구간을 판단하지 못했습니다. 시작역·종료역·선로를 직접 골라 주세요.');};
+  document.querySelectorAll('.f_vh').forEach(c=>c.onchange=()=>{const t=document.getElementById('f_type');if(t.value!=='power')t.value=document.querySelectorAll('.f_vh:checked').length?'equip':'walk';});
+  const f=document.getElementById('mf');
+  f.innerHTML=`<span>${isNew?'':'<button class="warn" id="m_del">삭제</button>'}</span><span><button id="m_cancel">취소</button> <button class="pri" id="m_ok">저장</button></span>`;
+  ov.classList.remove('hidden');
+  const drawSH=()=>{const lv=document.getElementById('f_lvl').value;document.getElementById('f_shw').style.display=lv==='B'?'':'none';
+    if(lv==='B'&&!SH.length)SH.push({note:'',d:null});
+    document.getElementById('f_sh').innerHTML=SH.map((o,i)=>`<div class="shrow"><span>${CIRC[i]} 단락장치 ${i+1}</span><input data-i="${i}" placeholder="설치 위치 메모 (선택)" value="${esc(o.note)}"><button type="button" data-del="${i}">삭제</button></div>`).join('');
+    document.getElementById('f_shadd').style.display=SH.length>=4?'none':'';
+    document.querySelectorAll('#f_sh input').forEach(inp=>inp.oninput=()=>{SH[+inp.dataset.i].note=inp.value;});
+    document.querySelectorAll('#f_sh [data-del]').forEach(bt=>bt.onclick=()=>{SH.splice(+bt.dataset.del,1);drawSH();});};
+  document.getElementById('f_lvl').onchange=drawSH;
+  document.getElementById('f_shadd').onclick=()=>{if(SH.length<4){SH.push({note:'',d:null});drawSH();}};
+  drawSH();
+  ['f_t1','f_t2'].forEach(id=>{const e=document.getElementById(id);e.addEventListener('blur',()=>{const r=normT(e.value);if(r!=null)e.value=r;e.classList.toggle('bad',r==null);});e.addEventListener('input',()=>e.classList.remove('bad'));});
+  document.getElementById('m_cancel').onclick=closeM;
+  document.getElementById('m_ok').onclick=()=>{
+    const v=id=>document.getElementById(id).value.trim();
+    let tBad=false;['f_t1','f_t2'].forEach(id=>{const e=document.getElementById(id),r=normT(e.value);if(r==null){e.classList.add('bad');tBad=true;}else e.value=r;});
+    if(tBad){document.getElementById('f_t1').closest('.fld').scrollIntoView({block:'center'});return;}
+    const lv=v('f_lvl');w.lvl=lv;w.shorts=lv==='B'?SH.map(o=>({note:o.note.trim(),t:o.t,d:o.d??null})):[];
+    const nf=+v('f_from'),nt=+v('f_to'),nl=v('f_line'),ia=document.getElementById('f_ia').checked,ib=document.getElementById('f_ib').checked;
+    const changed=isNew||w.sectBad||nf!==w.from||nt!==w.to||ia!==(w.incA!==false)||ib!==(w.incB!==false);
+    if(changed||nl!==w.line){w.sx=null;w.sy=null;w.gx=null;w.gy=null;}
+    if(v('f_st')==='active'&&w.status!=='active')w.startedAt=Date.now();
+    const vh=[...document.querySelectorAll('.f_vh:checked')].map(c=>c.value);delete w.veh;
+    Object.assign(w,{date:v('f_date'),edate:v('f_edate'),t1:v('f_t1'),t2:v('f_t2'),opno:v('f_op'),dept:v('f_dept'),name:v('f_nm')||'(작업내용 없음)',ac:v('f_ac'),wlead:v('f_wlead'),sect:v('f_sect'),sys:v('f_sys'),crew:v('f_crew'),spreq:v('f_spreq'),vehs:vh,ato:v('f_ato'),mrr:document.getElementById('f_mrr').checked,small:document.getElementById('f_small').checked,emerg:document.getElementById('f_emerg').checked,type:v('f_type'),status:v('f_st'),from:nf,to:nt,line:nl,incA:ia,incB:ib,note:v('f_note'),sectBad:false});
+    if(changed){[w.d1,w.d2]=defRange(w);w.custom=false;}
+    if(isNew)S.works.push(w);save();closeM();render();
+  };
+  const d=document.getElementById('m_del');
+  if(d)d.onclick=()=>{if(d.dataset.c){S.works=S.works.filter(x=>x!==w);save();closeM();render();}else{d.dataset.c=1;d.textContent='한 번 더 누르면 삭제';}};
+}
+function memoModal(m){
+  const isNew=!m;m=m||{id:uid(),text:'',x:600,y:180};
+  document.getElementById('mt').textContent=isNew?'메모 추가 (노선도)':'메모 수정';
+  document.getElementById('mb').innerHTML=`<div class="fld"><label>메모 (첫 줄은 제목, 둘째 줄부터 내용 · 48자 정도까지 표시)</label><textarea id="f_memo" rows="3">${esc(m.text)}</textarea></div>`;
+  const f=document.getElementById('mf');
+  f.innerHTML=`<span>${isNew?'':'<button class="warn" id="m_del">삭제</button>'}</span><span><button id="m_cancel">취소</button> <button class="pri" id="m_ok">저장</button></span>`;
+  ov.classList.remove('hidden');
+  document.getElementById('m_cancel').onclick=closeM;
+  document.getElementById('m_ok').onclick=()=>{m.text=document.getElementById('f_memo').value.trim()||'메모';if(isNew){S.memos.push(m);if(S.view!=='sch')setView('sch');}save();closeM();render();};
+  const d=document.getElementById('m_del');
+  if(d)d.onclick=()=>{S.memos=S.memos.filter(x=>x!==m);save();closeM();render();};
+}
+document.getElementById('addWork').onclick=()=>workModal(null);
+document.getElementById('addMemo').onclick=()=>memoModal(null);
+
+
+// ===== 편집 모드 (코드 없이 고치기) =====
+const EDIT={on:false,tool:'move'};
+const COLORS=[['schbg','노선도 바탕','#121c27'],['track','선로','#8a8a8a'],['stbox','역 칸·역 글자','#ffffff'],['bg','화면 바탕','#006d6d'],['panel','패널','#007575'],
+  ['walk','도보점검','#4a90e2'],['equip','장비차량 활용','#f2c94c'],['power','급전 후 점검','#e05a5a'],['red','급전 선로','#e2463f'],['shed','검수고 선로','#606060']];
+function cfg(){if(S.cfgv!==3){S.cfg={st:{},col:{},texts:[]};S.cfgv=3;Object.values(S.veh||{}).forEach(v=>{delete v.mx;delete v.my;});}if(!S.cfg)S.cfg={st:{},col:{},texts:[]};S.cfg.st=S.cfg.st||{};S.cfg.col=S.cfg.col||{};S.cfg.texts=S.cfg.texts||[];return S.cfg;}
+function col(k){const d=COLORS.find(c=>c[0]===k);return cfg().col[k]||d[2];}
+function applyCfg(){const C=cfg();
+  ST_DEF.forEach((a,i)=>{const o=C.st[i]||{};ST[i][0]=o.n??a[0];ST[i][1]=o.c??a[1];ST[i][2]=o.x??a[2];});
+  const R=document.documentElement.style;R.setProperty('--schbg',col('schbg'));R.setProperty('--track',col('track'));R.setProperty('--stline',col('stbox'));R.setProperty('--bg',col('bg'));R.setProperty('--panel',col('panel'));
+  if((cfg().col.track||'').toLowerCase()===(cfg().col.schbg||'#008080').toLowerCase()){delete cfg().col.track;R.setProperty('--track',col('track'));}
+  TYPES.walk.c=col('walk');TYPES.equip.c=col('equip');TYPES.power.c=col('power');RED=col('red');DTRK=col('shed');TRK=col('track');}
+let UNDO=[];
+function pushU(){UNDO.push(JSON.stringify(cfg()));if(UNDO.length>40)UNDO.shift();}
+function cfgChanged(){applyCfg();save();drawStatic();render();renderEditBar();}
+function drawTexts(p){cfg().texts.forEach(t=>{
+  const g=el('g',{transform:`translate(${t.x},${t.y})`},p);
+  const te=tx(g,0,0,t.t,null,{style:`font-size:${t.s}px;fill:${t.col};font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2px`});
+  if(EDIT.on){g.classList.add('edt');drag(svg,g,()=>({x:t.x,y:t.y}),(x,y)=>{t.x=x;t.y=y;},()=>textModal(t),false);
+    g.addEventListener('pointerdown',()=>pushU(),{capture:true});}
+});}
+function drawEditOverlay(p){
+  ST.forEach((s,i)=>{const b=ROWS[rowOf(i)].base,x=s[2];
+    const g=el('g',{transform:`translate(${x},0)`,class:'edt'},p);
+    el('rect',{x:-HW-4,y:b-10,width:HW*2+8,height:178,rx:6,fill:'rgba(255,230,120,.07)',stroke:'#ffd54a','stroke-width':1.5,'stroke-dasharray':'5 4'},g);
+    g.style.cursor='ew-resize';g.style.touchAction='none';
+    g.addEventListener('click',e=>e.stopPropagation());
+    g.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();g.setPointerCapture(e.pointerId);const st=svgPt(svg,e);let moved=false,nx=x;
+      const ids=ROWS[rowOf(i)].st,k=ids.indexOf(i),lo=k>0?ST[ids[k-1]][2]+HW*2+10:X0+HW,hi=k<ids.length-1?ST[ids[k+1]][2]-HW*2-10:X1-HW-(i===5?120:0);
+      const mv=ev=>{const q=svgPt(svg,ev);if(Math.abs(q.x-st.x)>4)moved=true;if(moved){nx=Math.round(Math.max(lo,Math.min(hi,x+q.x-st.x)));g.setAttribute('transform',`translate(${nx},0)`);}};
+      const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);
+        if(moved){pushU();cfg().st[i]=Object.assign(cfg().st[i]||{},{x:nx});cfgChanged();}else stationModal(i);};
+      g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);});
+  });
+}
+function editClick(e){if(EDIT.tool!=='text')return;const p=svgPt(svg,e);textModal(null,Math.round(p.x),Math.round(p.y));}
+function stationModal(i){
+  document.getElementById('mt').textContent='역 고치기';
+  document.getElementById('mb').innerHTML=`<div class="two"><div class="fld"><label>역 이름 ("역"은 자동으로 붙음)</label><input id="e_n" value="${esc(ST[i][0])}"></div><div class="fld"><label>약호</label><input id="e_c" value="${esc(ST[i][1])}"></div></div><div class="note">역 칸을 좌우로 끌면 위치가 옮겨집니다.</div>`;
+  document.getElementById('mf').innerHTML=`<span><button id="e_r">이 역 처음대로</button></span><span><button id="m_cancel">취소</button> <button class="pri" id="m_ok">저장</button></span>`;
+  ov.classList.remove('hidden');document.getElementById('m_cancel').onclick=closeM;
+  document.getElementById('e_r').onclick=()=>{pushU();delete cfg().st[i];closeM();cfgChanged();};
+  document.getElementById('m_ok').onclick=()=>{pushU();cfg().st[i]=Object.assign(cfg().st[i]||{},{n:document.getElementById('e_n').value.trim()||ST_DEF[i][0],c:document.getElementById('e_c').value.trim()});closeM();cfgChanged();};
+}
+function textModal(t,x,y){const isNew=!t;t=t||{id:uid(),t:'',x,y,s:16,col:'#ffffff'};
+  document.getElementById('mt').textContent=isNew?'글자 넣기':'글자 고치기';
+  document.getElementById('mb').innerHTML=`<div class="fld"><label>글자</label><input id="e_t" value="${esc(t.t)}"></div>
+    <div class="two"><div class="fld"><label>크기</label><select id="e_s">${opts([[12,'작게'],[16,'보통'],[22,'크게'],[30,'아주 크게']],t.s)}</select></div><div class="fld"><label>색</label><input type="color" id="e_col" value="${t.col}"></div></div>`;
+  document.getElementById('mf').innerHTML=`<span>${isNew?'':'<button class="warn" id="e_del">지우기</button>'}</span><span><button id="m_cancel">취소</button> <button class="pri" id="m_ok">저장</button></span>`;
+  ov.classList.remove('hidden');document.getElementById('m_cancel').onclick=closeM;
+  const d=document.getElementById('e_del');if(d)d.onclick=()=>{pushU();cfg().texts=cfg().texts.filter(z=>z.id!==t.id);closeM();cfgChanged();};
+  document.getElementById('m_ok').onclick=()=>{const v=document.getElementById('e_t').value.trim();if(!v){closeM();return;}pushU();
+    Object.assign(t,{t:v,s:+document.getElementById('e_s').value,col:document.getElementById('e_col').value});if(isNew)cfg().texts.push(t);closeM();EDIT.tool='move';cfgChanged();};
+}
+function colorModal(){
+  document.getElementById('mt').textContent='색상 바꾸기';
+  document.getElementById('mb').innerHTML=COLORS.map(([k,n])=>`<div class="crow"><span>${n}</span><input type="color" data-k="${k}" value="${col(k)}"><button type="button" data-rk="${k}">처음 색</button></div>`).join('')+'<div class="note">색 칸을 누르면 색 고르기 창이 열립니다. 고르는 즉시 화면에 반영됩니다.</div>';
+  document.getElementById('mf').innerHTML=`<span></span><span><button class="pri" id="m_cancel">닫기</button></span>`;
+  ov.classList.remove('hidden');document.getElementById('m_cancel').onclick=closeM;
+  let pushed=false;
+  document.querySelectorAll('.crow input').forEach(inp=>inp.oninput=()=>{if(!pushed){pushU();pushed=true;}cfg().col[inp.dataset.k]=inp.value;applyCfg();save();drawStatic();render();});
+  document.querySelectorAll('.crow [data-rk]').forEach(bt=>bt.onclick=()=>{pushU();delete cfg().col[bt.dataset.rk];cfgChanged();colorModal();});
+}
+function ioModal(mode){
+  document.getElementById('mt').textContent=mode==='out'?'설정 내보내기':'설정 가져오기';
+  document.getElementById('mb').innerHTML=`<div class="fld"><label>${mode==='out'?'아래 글자를 복사해 다른 PC의 [설정 가져오기]에 붙여넣으세요.':'복사해 둔 설정 글자를 붙여넣으세요.'}</label><textarea id="e_io" rows="7">${mode==='out'?esc(JSON.stringify(cfg())):''}</textarea></div><div class="note" id="e_msg"></div>`;
+  document.getElementById('mf').innerHTML=`<span></span><span><button id="m_cancel">닫기</button> <button class="pri" id="m_ok">${mode==='out'?'복사':'적용'}</button></span>`;
+  ov.classList.remove('hidden');document.getElementById('m_cancel').onclick=closeM;
+  document.getElementById('m_ok').onclick=()=>{const ta=document.getElementById('e_io'),msg=document.getElementById('e_msg');
+    if(mode==='out'){ta.select();(navigator.clipboard?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>msg.textContent='복사했습니다.').catch(()=>{try{document.execCommand('copy');msg.textContent='복사했습니다.';}catch(e){msg.textContent='글자를 직접 선택해 Ctrl+C로 복사하세요.';}});}
+    else{try{const o=JSON.parse(ta.value);if(typeof o!=='object'||!o)throw 0;pushU();S.cfg=o;closeM();cfgChanged();}catch(e){msg.textContent='설정 글자가 올바르지 않습니다.';}}};
+}
+function renderEditBar(){const b=document.getElementById('etb');b.style.display=EDIT.on?'':'none';
+  document.getElementById('vEdit').classList.toggle('sel',EDIT.on);document.getElementById('vEdit').textContent=EDIT.on?'편집 끝':'편집 모드';
+  b.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('sel',EDIT.tool===x.dataset.tool));
+  document.getElementById('eUndo').disabled=!UNDO.length;
+  document.getElementById('eHint').textContent=EDIT.tool==='text'?'노선도 빈 곳을 누르면 글자가 생깁니다.':'역 칸: 누르면 이름 고치기, 좌우로 끌면 이동 · 글자: 끌어서 이동, 누르면 고치기';}
+document.getElementById('vEdit').onclick=()=>{EDIT.on=!EDIT.on;EDIT.tool='move';if(EDIT.on&&S.view!=='sch')setView('sch');renderEditBar();renderSch();};
+document.getElementById('etb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tool){EDIT.tool=b.dataset.tool;renderEditBar();return;}
+  if(b.id==='eCol')colorModal();
+  if(b.id==='eUndo'&&UNDO.length){S.cfg=JSON.parse(UNDO.pop());cfgChanged();}
+  if(b.id==='eReset'){if(b.dataset.c){pushU();S.cfg={st:{},col:{},texts:[]};delete b.dataset.c;b.textContent='처음 상태로';cfgChanged();}else{b.dataset.c=1;b.textContent='한 번 더 누르면 초기화';setTimeout(()=>{delete b.dataset.c;b.textContent='처음 상태로';},3000);}}
+  if(b.id==='eOut')ioModal('out');
+  if(b.id==='eIn')ioModal('in');
+});
+
+// ===== 화면 전환 =====
+function setView(v){const mh=document.getElementById('mobHint');if(mh)mh.style.visibility=v==='sch'?'visible':'hidden';document.getElementById('schWrap').style.setProperty('display',v==='sch'?'flex':'none','important');
+if(v==='map'&&EDIT.on){EDIT.on=false;renderEditBar();}S.view=v;save();document.body.classList.add('navy');document.getElementById('map').classList.add('navy');
+  svg.style.display=v==='sch'?'':'none';svg2.style.display=v==='map'?'':'none';
+  document.getElementById('vSch').classList.toggle('sel',v==='sch');document.getElementById('vMap').classList.toggle('sel',v==='map');
+  document.getElementById('vHome').style.display='none';
+  document.getElementById('vHint').textContent=v==='map'?'띠 끝 ●: 구간 조절 · 초록 원: 단락장치 이동':'띠 양끝 손잡이를 끌어 점유 구간 조절';
+  renderInset();
+}
+document.getElementById('vSch').onclick=()=>setView('sch');
+document.getElementById('vMap').onclick=()=>{setView('map');renderMap();};
+document.getElementById('vHome').onclick=()=>{VB=HOME.slice();S.vb=VB;save();renderMap();};
+window.addEventListener('resize',()=>renderInset());
+
+function render(){renderSch();renderMap();renderPanel();}
+document.getElementById('wtabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;save();renderPanel();});
+document.getElementById('fdate').addEventListener('change',e=>{S.fdate=e.target.value;save();renderPanel();});
+document.getElementById('fdClr').onclick=()=>{S.fdate='';save();renderPanel();};
+document.getElementById('fdToday').onclick=()=>{S.fdate=today();save();renderPanel();};
+function setSide(){document.querySelector('.main').classList.toggle('noside',!!S.hideSide);document.getElementById('vSide').textContent=S.hideSide?'작업 목록 펴기':'작업 목록 접기';}
+document.getElementById('vSide').onclick=()=>{S.hideSide=!S.hideSide;save();setSide();setTimeout(()=>renderInset(),50);};
+document.getElementById('vFull').onclick=()=>{try{if(!document.fullscreenElement){const p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>fsFail());}else document.exitFullscreen();}catch(e){fsFail();}};
+function fsFail(){document.getElementById('vHint').textContent='이 화면에서는 전체화면이 막혀 있습니다. 키보드 F11을 누르세요.';}
+
+const DAYS='일월화수목금토';
+function tick(){const d=new Date();
+  document.getElementById('clock').innerHTML=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} (${DAYS[d.getDay()]}) ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}<small>기기 시각</small>`;}
+// 경보: 깜빡임 + 최초 1회 경보음
+let AC=null,warnKey='';
+function audioCtx(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}return AC;}
+function beep(){const c=audioCtx();if(!c)return;if(c.state==='suspended'){c.resume().catch(()=>{});}
+  if(c.state!=='running'){document.getElementById('sndBtn').style.display='';return;}
+  [0,.45,.9].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=t===.45?660:880;g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.35);o.connect(g);g.connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.4);});}
+function checkWarn(){const ws=S.works.filter(w=>warnOf(w));const k=ws.map(w=>w.id+warnOf(w)+(w.ack?1:0)).join(',');
+  let newAlarm=false;ws.forEach(w=>{if(!w.alarmed){w.alarmed=true;newAlarm=true;}});if(newAlarm){save();beep();}
+  if(k!==warnKey){warnKey=k;renderPanel();}
+  const on=new Set(ws.filter(w=>!w.ack).map(w=>w.id));
+  document.querySelectorAll('[data-w],.wk[data-f]').forEach(e=>{const id=e.getAttribute('data-w')||e.getAttribute('data-f');e.classList.toggle('warnBlink',on.has(id));});}
+document.addEventListener('pointerdown',()=>{const c=audioCtx();if(c&&c.state==='suspended')c.resume().then(()=>{document.getElementById('sndBtn').style.display='none';}).catch(()=>{});},{passive:true});
+tick();setInterval(tick,1000);setInterval(checkWarn,1000);setTimeout(checkWarn,300);setInterval(()=>{if(S.works.some(w=>w.status==='active'&&w.startedAt))renderPanel();},60000);
+
+applyCfg();drawStatic();setSide();setView(S.view);render();
+// ===== 관제유지보수 업무일지 =====
+const LOG_ROLES=['관제팀장','기지관제','운행관제','상황관제','예비관제'];
+let LOGD=null,LOGSEL=null;
+function dayOf(ts){const d=new Date(ts);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function doneOn(d){return S.works.filter(w=>w.status==='done'&&(w.date===d||(w.doneAt&&dayOf(w.doneAt)===d)||(!w.date&&!w.doneAt)));}
+function lineName(w){return w.line==='both'?'양선':w.line==='down'?'B선':'A선';}
+function workLine(w){const lv=w.lvl==='B'?`단전B(단락장치 ${(w.shorts||[]).length}개${(w.shorts||[]).length?': '+(w.shorts||[]).map((o,j)=>CIRC[j]+(o.note||'위치 미기재')).join(', '):''})`:w.lvl==='A'?'단전A':'';
+  const tm=timeText(Object.assign({},w,{status:'done'})).replace(/ \(.*\)$/,'');
+  const pw=[w.type==='power'?'급전 후 점검':'',lv,w.lvl==='N'?'단전 불필요':''].filter(Boolean).join(' · ')||'미지정';
+  return `구간: ${esc(w.sect||secText(w))}<br>[${esc(w.opno)}] <b>${esc(w.name)}</b>${w.emerg?' (비상점유)':''}${w.sys?' · 관련시스템 '+esc(w.sys):''}<br>작업인원: ${esc(w.crew||'-')} · 차량필요: ${esc(vehTxt(w))} · 선로보호: ${w.mrr?'MRR':'불필요'}${w.spreq?'<br>특별요구: '+esc(w.spreq):''}<br>전력: ${esc(pw)}${tm?' · 작업 '+esc(tm):''}${w.doneAt?' · 완료 '+hm(w.doneAt).slice(0,5):''}<br>작업책임자 ${esc(w.wlead||'-')} · 지역책임자 ${esc(w.ac||'-')}${w.note?`<br>인수인계: ${esc(w.note)}`:''}`;}
+function vehLog(ws){return VEH.map(n=>{const vv=V(n);if(vv.cpl){const u=ws.filter(w=>vehsOf(w).includes(vv.cpl));return `${esc(n)}: ${esc(vv.cpl)}에 결합${u.length?' · 본선 운행 · '+u.map(w=>`OP ${esc(w.opno)} ${esc(w.name)}`).join(', '):''}`;}
+  const tl=cplOf(n),nm=esc(n)+(tl.length?'(+'+tl.join(', +')+')':'');const u=ws.filter(w=>vehsOf(w).includes(n));
+  if(u.length)return `${nm}: 본선 운행 · ${u.map(w=>`OP ${esc(w.opno)} ${esc(w.name)}`).join(', ')}`;
+  const v=V(n);return `${nm}: ${v.st==='shed'?'검수고 대기':(v.manual?'수동('+esc(v.reason||'')+') ':'GPS ')+esc(locText(v))}`;}).join('<br>');}
+function cancelOn(d){return S.works.filter(w=>w.status==='cancel'&&(w.date===d||(w.cancelAt&&dayOf(w.cancelAt)===d)));}
+function cancelLog(d){const c=cancelOn(d);return c.length?c.map(w=>`[${esc(w.opno)}] ${esc(w.name)} (지역책임자 ${esc(w.ac||'-')}) · ${esc(w.sect||secText(w))}${(w.t1||w.t2)?' · 예정 '+esc((w.t1||'')+'~'+(w.t2||'')):''}${w.cancelAt?' · 취소 '+hm(w.cancelAt).slice(0,5):''}${w.cancelWhy?' · 사유: '+esc(w.cancelWhy):''}`).join('<br>'):'해당 없음';}
+function cancelAsk(w){let m=document.getElementById('cxm');if(!m){m=document.createElement('div');m.id='cxm';document.body.appendChild(m);}
+  m.innerHTML=`<div class="cxbox"><b>작업 취소</b><div class="meta" style="margin:6px 0">OP ${esc(w.opno)} ${esc(w.name)}</div><label class="meta">취소 사유 (선택)</label><textarea id="cxwhy" rows="3" placeholder="예: 우천, 장비 고장, 일정 변경"></textarea><div class="btns" style="justify-content:flex-end;margin-top:8px"><button id="cxno">닫기</button><button id="cxok" class="cxb">취소 처리</button></div></div>`;
+  m.style.display='flex';document.getElementById('cxwhy').focus();
+  document.getElementById('cxno').onclick=()=>{m.style.display='none';};
+  document.getElementById('cxok').onclick=()=>{w.status='cancel';w.cancelAt=Date.now();w.cancelWhy=document.getElementById('cxwhy').value.trim();m.style.display='none';save();render();};}
+function selWorks(L){return S.works.filter(w=>L.sel.includes(w.id));}
+function autoLog(d,sel){const ws=S.works.filter(w=>sel.includes(w.id));
+  const pl=S.works.filter(w=>w.status!=='done'&&w.status!=='cancel'&&(!w.date||w.date===d));
+  const pw=ws.filter(w=>w.type==='power'||w.lvl);
+  return {
+    prep_work:pl.length?pl.map((w,i)=>`${i+1}. ${esc(w.sect||secText(w))} · [${esc(w.opno)}] ${esc(w.name)}${timeText(w)?' · '+esc(timeText(w)):''} (${w.status==='active'?'작업중':'예정'})`).join('<br>'):'해당 없음',
+    h_veh:vehLog(ws),
+    wk:Object.fromEntries(ws.map(w=>[w.id,workLine(w)])),
+    h_cancel:cancelLog(d),
+    h_power:pw.length?pw.map(w=>`[OP ${esc(w.opno)}] ${esc(w.name)}: ${w.type==='power'?'급전 후 점검 · ':''}${w.lvl?'단전레벨 '+w.lvl:''}${w.lvl==='B'?' · 단락장치 '+(w.shorts||[]).length+'개':''} · ${esc(secText(w))}`).join('<br>'):'특이사항 없음'};}
+function logData(d){S.logs=S.logs||{};if(S.logs[d]&&S.logs[d].h_cancel==null)S.logs[d].h_cancel=cancelLog(d);if(S.logs[d]&&!S.logs[d].wk){Object.assign(S.logs[d],{wk:autoLog(d,S.logs[d].sel).wk});}if(!S.logs[d]){const sel=doneOn(d).map(w=>w.id);S.logs[d]=Object.assign({sel,wx:'',hh:'',mm:'',ft:{}},autoLog(d,sel));}return S.logs[d];}
+function openLog(){LOGD=LOGD||today();document.getElementById('logView').style.display='flex';renderLog();}
+function renderLog(){const d=LOGD,L=logData(d),dt=new Date(d+'T00:00:00');
+  const list=doneOn(d);
+  document.getElementById('logDate').value=d;
+  document.getElementById('logList').innerHTML=list.length?list.map(w=>`<label class="lgi"><input type="checkbox" data-lw="${w.id}" ${L.sel.includes(w.id)?'checked':''}><span><b>OP ${esc(w.opno)}</b> ${esc(w.name)}<br><small>${esc(secText(w))}${w.doneAt?' · 완료 '+hm(w.doneAt):''}</small></span></label>`).join(''):'<div class="meta">이 날짜에 완료된 작업이 없습니다.</div>';
+  const E=(k,cls)=>`<div class="ed ${cls||''}" contenteditable="true" data-k="${k}">${L[k]??''}</div>`;
+  const C=k=>{const v=L.ft[k]||'';return `<span class="ck" data-ck="${k}" data-v="ok">${v==='ok'?'☑':'☐'} 양호</span> <span class="ck" data-ck="${k}" data-v="ng">${v==='ng'?'☑':'☐'} 불량</span>`;};
+  const wks=L.sel.filter(id=>L.wk[id]!=null);const nW=Math.max(1,wks.length);
+  document.getElementById('paper').innerHTML=`
+  <div class="ph"><div class="pt">관제 선로유지보수 업무일지</div>
+    <table class="appr"><tr><th>관제팀장</th><th>관제팀장</th><th>운영관제실장</th></tr><tr><td></td><td></td><td></td></tr></table></div>
+  <table class="lg">
+   <tr><th class="w1">일 시</th><td colspan="3">${dt.getFullYear()}년 ${dt.getMonth()+1}월 ${dt.getDate()}일 ${DAYS[dt.getDay()]}요일 &nbsp; <span class="ed in" contenteditable="true" data-k="hh">${L.hh}</span>시 <span class="ed in" contenteditable="true" data-k="mm">${L.mm}</span>분 &nbsp;&nbsp; 날씨: <span class="ed in wx" contenteditable="true" data-k="wx">${L.wx}</span></td></tr>
+   <tr><th class="w1 diag"><span>근무팀</span><span>근무자</span></th><th>출근 ( ${E('t_in','in')} 팀)</th><th>과로 현황<br><small>(유창시간 : 11시간 이상)</small></th><th>퇴근 ( ${E('t_out','in')} 팀)</th></tr>
+   ${LOG_ROLES.map((r,i)=>`<tr><th class="w1">${r}</th><td>${E('in'+i)}</td><td class="c">${C('f'+i)}</td><td>${E('out'+i)}</td></tr>`).join('')}
+  </table>
+  <table class="lg sec">
+   <tr><th class="w1">업무준비<br>(출근팀)</th><th class="w2">작업사항</th><td class="tall">${E('prep_work')}</td></tr>
+   <tr><th rowspan="${5+nW}" class="w1">인계사항<br>(퇴근팀)</th><th class="w2 sm">운영관제실 유지보수<br>근무팀 및 지원인력</th><td>${E('h_staff')}</td></tr>
+   <tr><th class="w2">열차운행현황</th><td>${E('h_train')}</td></tr>
+   <tr><th class="w2">차량운행현황</th><td>${E('h_veh')}</td></tr>
+   ${wks.length?wks.map((id,i)=>`<tr>${i===0?`<th class="w2" rowspan="${nW}">작업사항<br><small>(${nW}건)</small></th>`:''}<td class="wkc"><div class="ed" contenteditable="true" data-k="wk:${id}">${L.wk[id]}</div></td></tr>`).join(''):`<tr><th class="w2">작업사항</th><td>해당 없음</td></tr>`}
+   <tr><th class="w2">취소작업</th><td>${E('h_cancel')}</td></tr>
+   <tr><th class="w2">기타 전달사항</th><td class="tall">${E('h_etc')}</td></tr>
+  </table>`;}
+(function(){
+  const v=document.getElementById('logView');
+  document.getElementById('vLog').onclick=openLog;
+  document.getElementById('logClose').onclick=()=>{v.style.display='none';};
+  document.getElementById('logDate').onchange=e=>{LOGD=e.target.value||today();renderLog();};
+  document.getElementById('logAll').onclick=()=>{const L=logData(LOGD);L.sel=doneOn(LOGD).map(w=>w.id);L.sel.forEach(id=>{const w=S.works.find(x=>x.id===id);if(w&&L.wk[id]==null)L.wk[id]=workLine(w);});if(!L.vehEd)L.h_veh=vehLog(selWorks(L));save();renderLog();};
+  document.getElementById('logFill').onclick=()=>{const L=logData(LOGD);Object.assign(L,autoLog(LOGD,L.sel));L.vehEd=false;save();renderLog();};
+  document.getElementById('logPrint').onclick=()=>{try{window.print();}catch(e){alert('인쇄가 막혀 있습니다. Ctrl+P를 눌러 주세요.');}};
+  v.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.lw;if(!id)return;const L=logData(LOGD);L.sel=L.sel.filter(x=>x!==id);if(e.target.checked){L.sel.push(id);const w=S.works.find(x=>x.id===id);if(w&&L.wk[id]==null)L.wk[id]=workLine(w);}if(!L.vehEd)L.h_veh=vehLog(selWorks(L));save();renderLog();});
+  v.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;const L=logData(LOGD);if(k==='h_veh')L.vehEd=true;if(k.startsWith('wk:'))L.wk[k.slice(3)]=e.target.innerHTML;else L[k]=e.target.innerHTML;save();});
+  v.addEventListener('click',e=>{const c=e.target.closest('[data-ck]');if(!c)return;const L=logData(LOGD);L.ft[c.dataset.ck]=L.ft[c.dataset.ck]===c.dataset.v?'':c.dataset.v;save();renderLog();});
+})();
+
+// ===== Flat Car·ERT 결합 =====
+function couple(t,tn){const v=V(t);if(V(tn).cpl)return;S.veh[t]=Object.assign({},v,{cpl:tn});if(testVeh&&testVeh.n===t)testVeh=null;save();render();}
+function uncouple(t){const v=V(t),tv=V(v.cpl);const nv=JSON.parse(JSON.stringify(tv));delete nv.cpl;
+  if(nv.st==='line'){const i=cplOf(v.cpl).indexOf(t)+1;nv.d=Math.max(0,nv.d-i*15);}
+  if(nv.mx!=null){const i=cplOf(v.cpl).indexOf(t)+1;const q=snapDep(nv.mx-i*60,nv.my);nv.mx=q.x;nv.my=q.y;}
+  S.veh[t]=nv;save();render();}
+function showCtx(t,cx,cy){let m=document.getElementById('ctxm');if(!m){m=document.createElement('div');m.id='ctxm';document.body.appendChild(m);}
+  const v=V(t);m.innerHTML=`<div class="ch">${esc(t)}</div><div class="cl">결합</div>`+TRACTORS.map(tn=>`<button data-c="${tn}" ${v.cpl===tn?'class="on"':''}>${v.cpl===tn?'✔ ':''}${tn}</button>`).join('')+(v.cpl?'<hr><button data-c="">결합 해제</button>':'');
+  m.style.display='block';m.style.left=Math.min(cx,innerWidth-170)+'px';m.style.top=Math.min(cy,innerHeight-160)+'px';
+  m.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;m.style.display='none';const tn=b.dataset.c;if(!tn){if(V(t).cpl)uncouple(t);}else if(V(t).cpl!==tn){if(V(t).cpl){S.veh[t].cpl=null;}couple(t,tn);}};}
+document.addEventListener('contextmenu',e=>{const g=e.target.closest&&e.target.closest('[data-veh]');if(!g)return;const n=g.getAttribute('data-veh');if(!TRAILERS.includes(n))return;e.preventDefault();showCtx(n,e.clientX,e.clientY);});
+document.addEventListener('pointerdown',e=>{const m=document.getElementById('ctxm');if(m&&m.style.display==='block'&&!m.contains(e.target))m.style.display='none';});
+
+// ===== Maximo OP 가져오기 =====
+// 작업구간 문구에서 역 두 개와 트랙(A/B) 읽기. 못 읽으면 ok:false
+const ST_ALIAS=ST.map(s=>{const n=s[0].replace(/역$/,'');return [n,...n.split(/[·\-]/)].filter(x=>x.length>=2);});
+function parseSect(t){t=String(t||'');const hits=[];
+  ST_ALIAS.forEach((al,i)=>{let best=-1;al.forEach(a=>{const k=t.indexOf(a);if(k>=0&&(best<0||k<best))best=k;});if(best>=0)hits.push([best,i]);});
+  hits.sort((a,b)=>a[0]-b[0]);const u=[...new Set(hits.map(h=>h[1]))];
+  const A=/A\s*\/\s*B|A,\s*B|AB\s*트랙|양선|상하선|A·B/i.test(t)?'both':/A\s*(트랙|선)/i.test(t)?'up':/B\s*(트랙|선)/i.test(t)?'down':null;
+  if(!u.length||!A||/기지|구내|차량기지|검수고/.test(t)&&u.length<2)return {ok:false};
+  return {ok:true,from:u[0],to:u.length>1?u[1]:u[0],line:A};}
+const VMAP={'유니목':'Unimog','UNIMOG':'Unimog','RGM':'RGM','GIV':'GIV','LRV':'LRV'};
+function fromMaximo(o){const p=parseSect(o.sect);
+  const vehs=(o.vehs||[]).map(x=>VMAP[x]||VMAP[String(x).toUpperCase()]||x).filter(x=>NEEDV.includes(x));
+  const lvl=/B/.test(o.lvl||'')?'B':/A/.test(o.lvl||'')?'A':/불필요|N/.test(o.lvl||'')?'N':'';
+  return {opno:o.opno||'',sect:o.sect||'',name:o.content||'',sys:o.sys||'',crew:o.crew||'',spreq:o.spreq||'',vehs,ato:o.ato||'',mrr:!!o.mrr,lvl,small:!!o.small,
+    date:o.sdate||'',t1:normT(o.stime)||'',edate:o.edate||o.sdate||'',t2:normT(o.etime)||'',emerg:!!o.emerg,wlead:o.wlead||'',ac:o.alead||'',dept:o.dept||'',
+    sectBad:!p.ok,from:p.ok?p.from:0,to:p.ok?p.to:1,line:p.ok?p.line:'both'};}
+function importMaximo(list){let add=0,upd=0,bad=0;
+  list.forEach(o=>{const n=fromMaximo(o);if(n.sectBad)bad++;let w=S.works.find(x=>x.opno&&x.opno===n.opno);
+    if(w){const keepSect=w.sect===n.sect&&!w.sectBad;Object.assign(w,n);if(keepSect)w.sectBad=false;else if(!n.sectBad){[w.d1,w.d2]=defRange(w);w.custom=false;}upd++;}
+    else{w=Object.assign({id:uid(),status:'planned',incA:true,incB:true,note:'',shorts:[],type:n.vehs.length?'equip':'walk'},n);if(!w.sectBad)[w.d1,w.d2]=defRange(w);S.works.push(w);add++;}
+    if(w.type!=='power')w.type=w.vehs.length?'equip':'walk';});
+  save();render();return {add,upd,bad};}
+function maximoModal(){document.getElementById('mt').textContent='Maximo OP 가져오기';
+  document.getElementById('mb').innerHTML=`<div class="note">Maximo「OP(점유허가증)」에서 읽어 온 OP 데이터를 아래에 붙여 넣고 [가져오기]를 누르세요.<br>같은 OP NO가 있으면 내용만 갱신하고, 상태·단락장치 위치·인수인계 메모는 그대로 둡니다.<br>작업구간을 판단하지 못한 OP는 ⚠ 표시가 붙고, 직접 구간을 정해야 노선도에 나타납니다.</div>
+   <div class="fld"><label>OP 데이터 (JSON)</label><textarea id="f_mx" rows="9" placeholder='[{"opno":"OP26-1191","sect":"지석역 ~ 어정역 A/B트랙","content":"선로순회 도보점검", ...}]'></textarea></div><div id="f_mxr" class="meta"></div>`;
+  document.getElementById('mf').innerHTML=`<span></span><span><button id="m_cancel">닫기</button> <button class="pri" id="m_ok">가져오기</button></span>`;
+  ov.classList.remove('hidden');document.getElementById('m_cancel').onclick=closeM;
+  document.getElementById('m_ok').onclick=()=>{let j;try{j=JSON.parse(document.getElementById('f_mx').value);if(!Array.isArray(j))j=[j];}catch(e){document.getElementById('f_mxr').innerHTML='<span class="bad">형식이 올바르지 않습니다.</span>';return;}
+    const r=importMaximo(j);document.getElementById('f_mxr').innerHTML=`새로 추가 ${r.add}건 · 갱신 ${r.upd}건${r.bad?` · <span class="bad">구간 판단불가 ${r.bad}건</span>`:''}`;};}
+document.getElementById('mxImport').onclick=maximoModal;
+// 이전 데이터: 검수차량 → 차량필요여부
+S.works.forEach(w=>{if(!w.vehs&&w.veh){w.vehs=[w.veh];delete w.veh;}});
+
+// ===== 휴대폰 GPS 수신 (Supabase) =====
+const GPS={url:'https://kkzufryylneenezzueft.supabase.co',key:'sb_publishable_UhUQoO3Su2fzcFxcMabQiA_ASfcwOYC',email:'monitor@everline.local'};
+const GPS_V={GIV:'GIV',UNIMOG:'Unimog',RGM:'RGM'};
+let gpsAuth=null,gpsTimer=null,gpsState='off',gpsMsg='';
+try{gpsAuth=JSON.parse(localStorage.getItem('evl_gps_auth')||'null');}catch(e){}
+function gpsSave(){try{gpsAuth?localStorage.setItem('evl_gps_auth',JSON.stringify(gpsAuth)):localStorage.removeItem('evl_gps_auth');}catch(e){}}
+async function gpsToken(body,grant){
+  const r=await fetch(GPS.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:GPS.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw new Error(j.error_description||j.msg||'로그인 실패');
+  gpsAuth={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:body.email||gpsAuth&&gpsAuth.email};gpsSave();}
+async function gpsGet(path){
+  if(gpsAuth&&Date.now()>gpsAuth.exp-60000)await gpsToken({refresh_token:gpsAuth.refresh},'refresh_token');
+  const r=await fetch(GPS.url+'/rest/v1/'+path,{headers:{apikey:GPS.key,Authorization:'Bearer '+gpsAuth.access}});
+  if(r.status===401){await gpsToken({refresh_token:gpsAuth.refresh},'refresh_token');return gpsGet(path);}
+  if(!r.ok)throw new Error('조회 실패 '+r.status);return r.json();}
+// 위경도 → 가장 가까운 본선(A/B) 위치, 또는 차량기지
+function gpsPlace(lat,lon){const [x,y]=LL(lon,lat);
+  if(x>=GD.x1-4&&x<=GD.x2+4&&y>=GD.y1-4&&y<=GD.y2+4){const [sx,sy]=map2dep(x,y);const q=snapDep(sx,sy);return {st:'yard',mx:q.x,my:q.y,gx:null,gy:null};}
+  let best=null;['A','B'].forEach(t=>{const P=trkPts(t);for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;
+    const f=L?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L)):0,qx=a[0]+f*dx,qy=a[1]+f*dy,dd=Math.hypot(x-qx,y-qy);
+    if(!best||dd<best.dd)best={dd,t,d:a[4]+f*(b[4]-a[4])};}});
+  return {st:'line',t:best.t,d:best.d,off:Math.round(best.dd/PJ.s)};}
+async function gpsPoll(){
+  if(!gpsAuth)return;
+  try{
+    const since=new Date(Date.now()-12*3600e3).toISOString();
+    const [pos,trips]=await Promise.all([gpsGet(`positions?select=vehicle,trip_id,driver,lat,lon,acc,ts&ts=gte.${since}&order=ts.desc&limit=300`),gpsGet(`trips?select=trip_id,ended_at&ended_at=not.is.null&created_at=gte.${since}`)]);
+    const ended=new Set(trips.map(t=>t.trip_id));const seen={};let live=0,changed=false;
+    pos.forEach(p=>{if(seen[p.vehicle])return;seen[p.vehicle]=p;});
+    Object.entries(seen).forEach(([code,p])=>{const n=GPS_V[code];if(!n)return;const v=V(n),ts=Date.parse(p.ts);
+      const done=ended.has(p.trip_id),age=Date.now()-ts,lost=!done&&age>60000;
+      if(v.gpsTs&&ts<v.gpsTs&&!lost)return;
+      if(v.gpsTs===ts&&!!v.gpsLost===lost&&!!v.gpsEnd===done)return;
+      if(done&&v.gpsEnd&&v.gpsTrip===p.trip_id)return; // 종료 후 사용자가 옮긴 위치는 유지
+      const pl=gpsPlace(p.lat,p.lon);
+      S.veh[n]=Object.assign({},v,pl,{manual:lost,reason:lost?'GPS 통신두절':'',time:ts,gpsTs:ts,gpsTrip:p.trip_id,gpsDriver:p.driver,gpsAcc:p.acc,gpsLost:lost,gpsEnd:done});
+      if(done){S.veh[n].manual=false;}
+      changed=true;});
+    live=Object.values(seen).filter(p=>!ended.has(p.trip_id)&&Date.now()-Date.parse(p.ts)<=60000).length;
+    gpsState='on';gpsMsg=`GPS 수신 중 · 운행 ${live}대`;
+    if(changed){save();render();}gpsPaint();
+  }catch(e){gpsState='err';gpsMsg='GPS 서버 연결 안 됨';gpsPaint();}
+}
+function gpsPaint(){const b=document.getElementById('gpsBtn');if(!b)return;
+  b.textContent=gpsAuth?(gpsState==='err'?'📡 '+gpsMsg:'📡 '+(gpsMsg||'GPS 연결 중')):'📡 GPS 로그인';
+  b.className=gpsAuth?(gpsState==='err'?'gps err':'gps on'):'gps';}
+function gpsStart(){clearInterval(gpsTimer);if(!gpsAuth){gpsPaint();return;}gpsPoll();gpsTimer=setInterval(gpsPoll,10000);}
+function gpsModal(){
+  document.getElementById('mt').textContent='GPS 수신 로그인';
+  document.getElementById('mb').innerHTML=gpsAuth?`<div class="note">${esc(gpsAuth.email||'')} 계정으로 수신 중입니다.<br>${esc(gpsMsg)}</div>`:
+   `<div class="note">휴대폰에서 보내는 차량 위치를 받으려면 관제 계정으로 한 번 로그인하세요. 로그인은 이 브라우저에 유지됩니다.</div>
+    <div class="fld"><label>이메일</label><input id="g_em" value="${esc(GPS.email)}"></div>
+    <div class="fld"><label>비밀번호</label><input id="g_pw" type="password"></div><div id="g_msg" class="meta bad"></div>`;
+  document.getElementById('mf').innerHTML=gpsAuth?`<span><button class="warn" id="g_out">로그아웃</button></span><span><button id="m_cancel">닫기</button></span>`:`<span></span><span><button id="m_cancel">취소</button> <button class="pri" id="m_ok">로그인</button></span>`;
+  ov.classList.remove('hidden');document.getElementById('m_cancel').onclick=closeM;
+  const o=document.getElementById('g_out');if(o)o.onclick=()=>{gpsAuth=null;gpsSave();clearInterval(gpsTimer);gpsState='off';gpsMsg='';gpsPaint();closeM();};
+  const k=document.getElementById('m_ok');if(k)k.onclick=async()=>{const m=document.getElementById('g_msg');m.textContent='로그인 중…';
+    try{await gpsToken({email:document.getElementById('g_em').value.trim(),password:document.getElementById('g_pw').value},'password');closeM();gpsStart();}
+    catch(e){m.textContent='로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.';}};}
+document.getElementById('gpsBtn').onclick=gpsModal;
+gpsStart();
+
+</script>
+</body>
+</html>
