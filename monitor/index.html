@@ -203,6 +203,7 @@ body{min-height:0!important}
 .chkrow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.chkrow .chk{margin:0}select.sm{width:auto!important}
 #gpsBtn{border-radius:6px;padding:4px 10px;font-weight:700;border:1px solid #3b4a5a;background:#1b2632;color:#cfd8e3}#gpsBtn.on{border-color:#2fb85a;color:#7ee787}#gpsBtn.err{border-color:#b3261e;color:#ff7b72}
 .mxbtn{display:inline-block;background:#2f6fb3;color:#fff;border-radius:6px;padding:6px 12px;font-weight:700;text-decoration:none}
+.mxprog{margin-top:8px;font-size:13px;color:#cfd8e3;min-height:20px}.mxprog .bar{height:6px;background:#22303e;border-radius:4px;margin-top:6px;overflow:hidden}.mxprog .bar i{display:block;height:100%;background:#2fb85a}
 #errbox{display:none;background:#5a1d1d;color:#fff;border:1px solid #e05a5a;border-radius:6px;padding:6px 10px;margin:6px 10px;font-size:12px;white-space:pre-wrap}
 @media(max-width:980px){#map svg#svg{width:1250px!important;max-width:none}#map svg#svg2{aspect-ratio:auto;height:72vh!important}}
 </style>
@@ -243,7 +244,7 @@ body{min-height:0!important}
       <div id="workScroll"><div id="works"></div>
       <details id="doneWrap"><summary>완료 작업</summary><div id="doneList"></div></details><details id="cancelWrap"><summary>취소 작업</summary><div id="cancelList"></div></details></div>
     </div>
-    <div class="note">초안 · 데이터는 이 브라우저에만 저장됩니다. 실제 선로도 © OpenStreetMap contributors</div>
+    <div class="note" id="footNote">데이터는 이 브라우저에만 저장됩니다. <a href="#" onclick="exportWebData();return false" style="color:#8ab4f8">데이터 내보내기</a> · 실제 선로도 © OpenStreetMap contributors</div>
   </div>
 </div>
 <div id="ov" class="ov hidden"><div class="modal"><h3 id="mt"></h3><div id="mb"></div><div class="mbtns" id="mf"></div></div></div>
@@ -308,7 +309,7 @@ function defRange(w){
 }
 function load(){
   let d=null;
-  try{d=JSON.parse(localStorage.getItem('evl_mv_v1'));}catch(e){}
+  try{d=JSON.parse(window.evl?window.evl.loadStateSync():localStorage.getItem('evl_mv_v1'));}catch(e){}
   if(!d||!d.works)d={works:[
     {id:'w1',opno:'001',dept:'궤도팀',name:'레일 육안점검',ac:'홍길동',veh:'',type:'walk',from:4,to:5,line:'up',status:'planned',incA:true,incB:false},
     {id:'w2',opno:'002',dept:'전기팀',name:'급전선 점검',ac:'김철수',veh:'GIV',type:'power',from:11,to:12,line:'both',status:'active',incA:true,incB:true,lvl:'B',shorts:[{note:'고진역 시점부',d:null},{note:'보평역 종점부',d:null}],note:'고진 구내 급전선 클램프 1개소 교체 필요, 내일 계속'}
@@ -317,7 +318,7 @@ function load(){
   d.works.forEach(w=>{(w.shorts||[]).forEach(o=>{if(o.d!=null&&!o.t){const t0=w.line==='down'?'B':'A';o.t=t0;o.d=toT(o.d,t0);}});delete w.pin;if(w.incA===undefined)w.incA=true;if(w.incB===undefined)w.incB=true;if(w.d1==null){[w.d1,w.d2]=defRange(w);}});
   d.view=d.view||'sch';d.inset=d.inset!==false;return d;
 }
-function save(){try{localStorage.setItem('evl_mv_v1',JSON.stringify(S));}catch(e){}}
+function save(){try{if(window.evl)window.evl.saveState(JSON.stringify(S));else localStorage.setItem('evl_mv_v1',JSON.stringify(S));}catch(e){}}
 function uid(){return Math.random().toString(36).slice(2,9);}
 
 // ===== 노선도 좌표 <-> 거리 =====
@@ -1200,7 +1201,7 @@ function renderLog(){const d=LOGD,L=logData(d),dt=new Date(d+'T00:00:00');
   document.getElementById('logDate').onchange=e=>{LOGD=e.target.value||today();renderLog();};
   document.getElementById('logAll').onclick=()=>{const L=logData(LOGD);L.sel=doneOn(LOGD).map(w=>w.id);L.sel.forEach(id=>{const w=S.works.find(x=>x.id===id);if(w&&L.wk[id]==null)L.wk[id]=workLine(w);});if(!L.vehEd)L.h_veh=vehLog(selWorks(L));save();renderLog();};
   document.getElementById('logFill').onclick=()=>{const L=logData(LOGD);Object.assign(L,autoLog(LOGD,L.sel));L.vehEd=false;save();renderLog();};
-  document.getElementById('logPrint').onclick=()=>{try{window.print();}catch(e){alert('인쇄가 막혀 있습니다. Ctrl+P를 눌러 주세요.');}};
+  document.getElementById('logPrint').onclick=()=>{if(window.evl){window.evl.print();return;}try{window.print();}catch(e){alert('인쇄가 막혀 있습니다. Ctrl+P를 눌러 주세요.');}};
   v.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.lw;if(!id)return;const L=logData(LOGD);L.sel=L.sel.filter(x=>x!==id);if(e.target.checked){L.sel.push(id);const w=S.works.find(x=>x.id===id);if(w&&L.wk[id]==null)L.wk[id]=workLine(w);}if(!L.vehEd)L.h_veh=vehLog(selWorks(L));save();renderLog();});
   v.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;const L=logData(LOGD);if(k==='h_veh')L.vehEd=true;if(k.startsWith('wk:'))L.wk[k.slice(3)]=e.target.innerHTML;else L[k]=e.target.innerHTML;save();});
   v.addEventListener('click',e=>{const c=e.target.closest('[data-ck]');if(!c)return;const L=logData(LOGD);L.ft[c.dataset.ck]=L.ft[c.dataset.ck]===c.dataset.v?'':c.dataset.v;save();renderLog();});
@@ -1233,7 +1234,7 @@ function fromMaximo(o){const p=parseSect(o.sect);
   const vehs=(o.vehs||[]).map(x=>VMAP[x]||VMAP[String(x).toUpperCase()]||x).filter(x=>NEEDV.includes(x));
   const lvl=/B/.test(o.lvl||'')?'B':/A/.test(o.lvl||'')?'A':/불필요|N/.test(o.lvl||'')?'N':'';
   return {opno:o.opno||'',sect:o.sect||'',name:o.content||'',sys:o.sys||'',crew:o.crew||'',spreq:o.spreq||'',vehs,ato:o.ato||'',mrr:!!o.mrr,lvl,small:!!o.small,
-    date:o.sdate||'',t1:normT(o.stime)||'',edate:o.edate||o.sdate||'',t2:normT(o.etime)||'',emerg:!!o.emerg,wlead:o.wlead||'',ac:o.alead||'',dept:o.dept||'',
+    date:o.sdate||'',t1:normT(o.stime)||'',edate:o.edate||o.sdate||'',t2:normT(o.etime)||'',emerg:!!o.emerg,wlead:o.wlead||'',ac:o.alead||'',dept:o.dept||o.team||'',region:o.region||'',
     sectBad:!p.ok,from:p.ok?p.from:0,to:p.ok?p.to:1,line:p.ok?p.line:'both'};}
 function importMaximo(list){let add=0,upd=0,bad=0;
   list.forEach(o=>{const n=fromMaximo(o);if(n.sectBad)bad++;let w=S.works.find(x=>x.opno&&x.opno===n.opno);
@@ -1242,7 +1243,7 @@ function importMaximo(list){let add=0,upd=0,bad=0;
     if(w.type!=='power')w.type=w.vehs.length?'equip':'walk';});
   save();render();return {add,upd,bad};}
 const MX_URL='http://192.168.200.12/maximo/ui/?event=loadapp&value=ztrbl20';
-function maximoModal(){document.getElementById('mt').textContent='작업 불러오기 (Maximo OP)';
+function maximoModal(){if(window.evl)return maximoAppModal();document.getElementById('mt').textContent='작업 불러오기 (Maximo OP)';
   document.getElementById('mb').innerHTML=`<div style="margin-bottom:8px"><a class="mxbtn" href="${MX_URL}" target="_blank" rel="noopener">Maximo 열기 ↗</a> <span class="meta">새 탭에서 OP(점유허가증) 화면이 열립니다. 사내망 PC에서 로그인하세요.</span></div>
    <div class="note">자동으로 로그인해 해당일 OP를 불러오는 기능은 관제 PC 프로그램에서 동작합니다. 지금은 OP 데이터를 붙여 넣어 가져옵니다.<br>Maximo「OP(점유허가증)」에서 읽어 온 OP 데이터를 아래에 붙여 넣고 [가져오기]를 누르세요.<br>같은 OP NO가 있으면 내용만 갱신하고, 상태·단락장치 위치·인수인계 메모는 그대로 둡니다.<br>작업구간을 판단하지 못한 OP는 ⚠ 표시가 붙고, 직접 구간을 정해야 노선도에 나타납니다.</div>
    <div class="fld"><label>OP 데이터 (JSON)</label><textarea id="f_mx" rows="9" placeholder='[{"opno":"OP26-1191","sect":"지석역 ~ 어정역 A/B트랙","content":"선로순회 도보점검", ...}]'></textarea></div><div id="f_mxr" class="meta"></div>`;
@@ -1315,6 +1316,40 @@ function gpsModal(){
     catch(e){m.textContent='로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.';}};}
 document.getElementById('gpsBtn').onclick=gpsModal;
 gpsStart();
+
+// ===== 프로그램 전용: Maximo 자동 불러오기, 데이터 메뉴 =====
+function maximoAppModal(){
+  document.getElementById('mt').textContent='작업 불러오기 (Maximo OP)';
+  document.getElementById('mb').innerHTML=`<div class="fld"><label>불러올 날짜</label><input type="date" id="mx_d" value="${S.dateFilter||today()}"></div>
+    <div class="note">[불러오기]를 누르면 Maximo 창이 열립니다. 로그인 화면이 나오면 로그인해 주세요. 로그인하면 해당일 OP를 자동으로 읽어 옵니다.<br>같은 OP NO는 내용만 갱신하고, 상태·단락장치·인수인계 메모는 그대로 둡니다.</div>
+    <div id="mx_p" class="mxprog"></div><div id="mx_r" class="meta"></div>`;
+  document.getElementById('mf').innerHTML=`<span></span><span><button id="m_cancel">닫기</button> <button class="pri" id="m_ok">불러오기</button></span>`;
+  ov.classList.remove('hidden');document.getElementById('m_cancel').onclick=closeM;
+  document.getElementById('m_ok').onclick=async()=>{const d=document.getElementById('mx_d').value;if(!d)return;
+    const ok=document.getElementById('m_ok');ok.disabled=true;ok.textContent='불러오는 중…';document.getElementById('mx_r').innerHTML='';
+    const res=await window.evl.maximoImport(d);ok.disabled=false;ok.textContent='다시 불러오기';
+    if(res.error){document.getElementById('mx_p').innerHTML=`<span class="bad">${esc(res.error)}</span>`;return;}
+    if(!res.list.length){document.getElementById('mx_p').textContent=res.note||'해당일 OP가 없습니다.';return;}
+    const r=importMaximo(res.list);window.evl.importLog({date:d,add:r.add,upd:r.upd,bad:r.bad});
+    document.getElementById('mx_r').innerHTML=`${esc(d)} · 새로 추가 ${r.add}건 · 갱신 ${r.upd}건${r.bad?` · <span class="bad">구간 판단불가 ${r.bad}건 (카드의 [수정]에서 구간을 정해 주세요)</span>`:''}`;};
+}
+if(window.evl){
+  window.evl.onProgress(p=>{const e=document.getElementById('mx_p');if(e)e.innerHTML=esc(p.msg)+(p.total?`<div class="bar"><i style="width:${Math.round(p.n/p.total*100)}%"></i></div>`:'');});
+  window.evl.onMenu(async m=>{
+    if(m==='exportJson'){await window.evl.exportJson(JSON.stringify(S));}
+    else if(m==='importJson'){const t=await window.evl.importJson();if(!t)return;let d;try{d=JSON.parse(t);}catch(e){alert('파일 형식이 올바르지 않습니다.');return;}
+      if(!d.works){alert('작업 데이터가 없는 파일입니다.');return;}
+      if(!confirm(`작업 ${d.works.length}건이 들어 있는 데이터를 가져옵니다. 지금 프로그램의 데이터는 백업 후 바뀝니다. 계속할까요?`))return;
+      localStorage.removeItem('evl_mv_v1');window.evl.saveState(JSON.stringify(d));setTimeout(()=>location.reload(),500);}
+    else if(m==='restore'){const b=await window.evl.backups();if(!b.length){alert('백업이 아직 없습니다.');return;}
+      const n=prompt('되돌릴 백업 번호를 입력하세요.\n'+b.slice(0,30).map((x,i)=>(i+1)+'. '+x).join('\n'),'1');const f=b[(+n||0)-1];if(!f)return;
+      if(confirm(f+' 로 되돌립니다. 지금 데이터는 따로 보관됩니다. 계속할까요?')&&await window.evl.restore(f))location.reload();}
+  });
+}
+// 웹 화면: 데이터 내보내기(프로그램으로 옮길 때 사용)
+function exportWebData(){const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='유지보수현황_데이터_'+today()+'.json';document.body.appendChild(a);a.click();a.remove();}
+
+if(window.evl){const f=document.getElementById('footNote');if(f)f.innerHTML='데이터: 프로그램 폴더 data\\monitor.db (자동 저장·매일 백업) · 실제 선로도 © OpenStreetMap contributors';}
 
 </script>
 </body>
