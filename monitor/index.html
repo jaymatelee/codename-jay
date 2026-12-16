@@ -1347,7 +1347,9 @@ if(window.evl){
   });
 }
 // 웹 화면: 데이터 내보내기(프로그램으로 옮길 때 사용)
-function exportWebData(){const b=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='유지보수현황_데이터_'+today()+'.json';document.body.appendChild(a);a.click();a.remove();}
+async function exportWebData(){const fn='유지보수현황_데이터_'+today()+'.json',data=JSON.stringify(S);
+  try{if(window.claude&&window.claude.use){const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:fn,data});return;}}}catch(e){alert('저장을 취소했거나 저장하지 못했습니다.');return;}
+  const b=new Blob([data],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();}
 
 if(window.evl){const f=document.getElementById('footNote');if(f)f.innerHTML='데이터: 프로그램 폴더 data\\monitor.db (자동 저장·매일 백업) · 실제 선로도 © OpenStreetMap contributors';}
 
