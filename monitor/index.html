@@ -1259,13 +1259,15 @@ S.works.forEach(w=>{if(!w.vehs&&w.veh){w.vehs=[w.veh];delete w.veh;}});
 const GPS={url:'https://kkzufryylneenezzueft.supabase.co',key:'sb_publishable_UhUQoO3Su2fzcFxcMabQiA_ASfcwOYC',email:'monitor@everline.local'};
 const GPS_V={GIV:'GIV',UNIMOG:'Unimog',RGM:'RGM'};
 let gpsAuth=null,gpsTimer=null,gpsState='off',gpsMsg='';
-try{gpsAuth=JSON.parse(localStorage.getItem('evl_gps_auth')||'null');}catch(e){}
+const GPS_KEY=window.evl&&window.evl.gpsKey||'';
+try{gpsAuth=GPS_KEY?{key:GPS_KEY,email:'관제 PC 프로그램(조회 열쇠)'}:JSON.parse(localStorage.getItem('evl_gps_auth')||'null');}catch(e){}
 function gpsSave(){try{gpsAuth?localStorage.setItem('evl_gps_auth',JSON.stringify(gpsAuth)):localStorage.removeItem('evl_gps_auth');}catch(e){}}
 async function gpsToken(body,grant){
   const r=await fetch(GPS.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:GPS.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw new Error(j.error_description||j.msg||'로그인 실패');
   gpsAuth={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:body.email||gpsAuth&&gpsAuth.email};gpsSave();}
 async function gpsGet(path){
+  if(gpsAuth&&gpsAuth.key){const r=await fetch(GPS.url+'/rest/v1/'+path,{headers:{apikey:GPS.key,'x-monitor-key':gpsAuth.key}});if(!r.ok)throw new Error('조회 실패 '+r.status);return r.json();}
   if(gpsAuth&&Date.now()>gpsAuth.exp-60000)await gpsToken({refresh_token:gpsAuth.refresh},'refresh_token');
   const r=await fetch(GPS.url+'/rest/v1/'+path,{headers:{apikey:GPS.key,Authorization:'Bearer '+gpsAuth.access}});
   if(r.status===401){await gpsToken({refresh_token:gpsAuth.refresh},'refresh_token');return gpsGet(path);}
@@ -1310,7 +1312,8 @@ function gpsModal(){
     <div class="fld"><label>비밀번호</label><input id="g_pw" type="password"></div><div id="g_msg" class="meta bad"></div>`;
   document.getElementById('mf').innerHTML=gpsAuth?`<span><button class="warn" id="g_out">로그아웃</button></span><span><button id="m_cancel">닫기</button></span>`:`<span></span><span><button id="m_cancel">취소</button> <button class="pri" id="m_ok">로그인</button></span>`;
   ov.classList.remove('hidden');document.getElementById('m_cancel').onclick=closeM;
-  const o=document.getElementById('g_out');if(o)o.onclick=()=>{gpsAuth=null;gpsSave();clearInterval(gpsTimer);gpsState='off';gpsMsg='';gpsPaint();closeM();};
+  if(GPS_KEY){document.getElementById('mf').innerHTML=`<span></span><span><button id="m_cancel">닫기</button></span>`;document.getElementById('m_cancel').onclick=closeM;}
+  const o=document.getElementById('g_out');if(o&&!GPS_KEY)o.onclick=()=>{gpsAuth=null;gpsSave();clearInterval(gpsTimer);gpsState='off';gpsMsg='';gpsPaint();closeM();};
   const k=document.getElementById('m_ok');if(k)k.onclick=async()=>{const m=document.getElementById('g_msg');m.textContent='로그인 중…';
     try{await gpsToken({email:document.getElementById('g_em').value.trim(),password:document.getElementById('g_pw').value},'password');closeM();gpsStart();}
     catch(e){m.textContent='로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요.';}};}
